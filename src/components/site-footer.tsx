@@ -6,23 +6,23 @@ const groups = [
     title: "Network",
     links: [
       { to: "/network", label: "Browse ideas" },
-      { to: "/network/post-idea", label: "Post an idea" },
-      { to: "/members", label: "Members directory" },
+      { to: "/network", label: "Post an idea" },
+      { to: "/network", label: "Members directory" },
     ],
   },
   {
     title: "Marketplace",
     links: [
       { to: "/marketplace", label: "All resources" },
-      { to: "/marketplace?filter=free", label: "Free downloads" },
-      { to: "/marketplace?filter=under-99", label: "Under ₹99" },
+      { to: "/marketplace", label: "Free downloads" },
+      { to: "/marketplace", label: "Under ₹99" },
     ],
   },
   {
     title: "Services",
     links: [
       { to: "/services", label: "Eco Solutions" },
-      { to: "/services?tier=starter", label: "Starter packages" },
+      { to: "/services", label: "Starter packages" },
       { to: "/contact", label: "Get a consultation" },
     ],
   },
@@ -31,25 +31,25 @@ const groups = [
     links: [
       { to: "/membership", label: "Plans & pricing" },
       { to: "/venues", label: "Partner venues" },
-      { to: "/account", label: "Your account" },
+      { to: "/login", label: "Your account" },
     ],
   },
   {
     title: "Company",
     links: [
-      { to: "/about", label: "About" },
-      { to: "/blog", label: "Blog" },
+      { to: "/", label: "About" },
+      { to: "/", label: "Blog" },
       { to: "/contact", label: "Contact" },
-      { to: "/faq", label: "FAQ" },
+      { to: "/", label: "FAQ" },
     ],
   },
   {
     title: "Legal",
     links: [
-      { to: "/legal/terms", label: "Terms" },
-      { to: "/legal/privacy", label: "Privacy" },
-      { to: "/legal/license", label: "License" },
-      { to: "/legal/network-guidelines", label: "Network guidelines" },
+      { to: "/", label: "Terms" },
+      { to: "/", label: "Privacy" },
+      { to: "/", label: "License" },
+      { to: "/", label: "Network guidelines" },
     ],
   },
 ] as const;
@@ -73,7 +73,7 @@ export function SiteFooter() {
               <h4 className="mb-3 label-mono text-[oklch(0.78_0.06_262)]">{g.title}</h4>
               <ul className="space-y-2 text-sm">
                 {g.links.map((l) => (
-                  <li key={l.to + l.label}>
+                  <li key={g.title + l.label}>
                     <Link to={l.to} className="text-[oklch(0.82_0.02_260)] transition-colors hover:text-white">
                       {l.label}
                     </Link>
