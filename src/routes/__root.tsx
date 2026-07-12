@@ -86,14 +86,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "author", content: "TechKnowHub" },
       { name: "theme-color", content: "#2B5CE6" },
-      { property: "og:title", content: "TechKnowHub — Digital. Build. Automate. Scale." },
+      { property: "og:title", content: "TechKnowHub — The Powerhouse of Startups and Businesses" },
       {
         property: "og:description",
         content:
-          "Marketplace, services, tools and a network of founders — with a Member ID that unlocks partner coworking spaces and cafés across India.",
+          "One ecosystem for Indian founders: share ideas, meet your people at partner venues, and get the services, templates and tools to build.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "TechKnowHub — The Powerhouse of Startups and Businesses" },
+      { name: "twitter:description", content: "One ecosystem for Indian founders: share ideas, meet your people at partner venues, and get the services, templates and tools to build." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a817fab1-4907-4b62-a55d-7137913b3dd8/id-preview-d74e8493--550ac646-e4dc-439b-84c5-7d0f4c4ea100.lovable.app-1783825332817.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a817fab1-4907-4b62-a55d-7137913b3dd8/id-preview-d74e8493--550ac646-e4dc-439b-84c5-7d0f4c4ea100.lovable.app-1783825332817.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
