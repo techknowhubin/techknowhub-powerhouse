@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -46,8 +46,3 @@ export function ComingSoon({
     </div>
   );
 }
-
-// re-export helper is not a route — this file uses createFileRoute below
-export const Route = createFileRoute("/_coming-soon-helper")({
-  component: () => null,
-});
