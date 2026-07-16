@@ -15,6 +15,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as MembershipRouteImport } from './routes/membership'
+import { Route as MembersRouteImport } from './routes/members'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -51,6 +52,11 @@ const MembershipRoute = MembershipRouteImport.update({
   path: '/membership',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MembersRoute = MembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
@@ -83,6 +89,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/members': typeof MembersRoute
   '/membership': typeof MembershipRoute
   '/network': typeof NetworkRoute
   '/services': typeof ServicesRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/members': typeof MembersRoute
   '/membership': typeof MembershipRoute
   '/network': typeof NetworkRoute
   '/services': typeof ServicesRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/members': typeof MembersRoute
   '/membership': typeof MembershipRoute
   '/network': typeof NetworkRoute
   '/services': typeof ServicesRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/login'
     | '/marketplace'
+    | '/members'
     | '/membership'
     | '/network'
     | '/services'
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/login'
     | '/marketplace'
+    | '/members'
     | '/membership'
     | '/network'
     | '/services'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/login'
     | '/marketplace'
+    | '/members'
     | '/membership'
     | '/network'
     | '/services'
@@ -165,6 +177,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
+  MembersRoute: typeof MembersRoute
   MembershipRoute: typeof MembershipRoute
   NetworkRoute: typeof NetworkRoute
   ServicesRoute: typeof ServicesRoute
@@ -217,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MembershipRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/members': {
+      id: '/members'
+      path: '/members'
+      fullPath: '/members'
+      preLoaderRoute: typeof MembersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/marketplace': {
       id: '/marketplace'
       path: '/marketplace'
@@ -261,6 +281,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
+  MembersRoute: MembersRoute,
   MembershipRoute: MembershipRoute,
   NetworkRoute: NetworkRoute,
   ServicesRoute: ServicesRoute,
