@@ -7,7 +7,7 @@ const groups = [
     links: [
       { to: "/network", label: "Browse ideas" },
       { to: "/network", label: "Post an idea" },
-      { to: "/network", label: "Members directory" },
+      { to: "/members", label: "Members directory" },
     ],
   },
   {
