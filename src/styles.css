@@ -67,6 +67,19 @@
 }
 
 :root {
+  /* Pastel canvas palette (reference-inspired) */
+  --pastel-page: oklch(0.9 0.06 300);        /* lavender page bg */
+  --pastel-canvas: oklch(1 0 0);              /* white content canvas */
+  --pastel-yellow: oklch(0.93 0.16 95);       /* buttery yellow */
+  --pastel-yellow-ink: oklch(0.28 0.06 80);
+  --pastel-coral: oklch(0.78 0.16 40);        /* soft coral */
+  --pastel-coral-ink: oklch(0.28 0.06 30);
+  --pastel-lavender: oklch(0.88 0.09 300);    /* light lavender card */
+  --pastel-lavender-ink: oklch(0.28 0.08 290);
+  --pastel-mint: oklch(0.88 0.09 165);
+  --pastel-mint-ink: oklch(0.28 0.06 165);
+  --pastel-peach: oklch(0.9 0.07 55);
+
   --radius: 0.75rem;
 
   /* Light theme — icy white bg, deep navy text */
