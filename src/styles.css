@@ -67,6 +67,19 @@
 }
 
 :root {
+  /* Pastel canvas palette (reference-inspired) */
+  --pastel-page: oklch(0.9 0.06 300);        /* lavender page bg */
+  --pastel-canvas: oklch(1 0 0);              /* white content canvas */
+  --pastel-yellow: oklch(0.93 0.16 95);       /* buttery yellow */
+  --pastel-yellow-ink: oklch(0.28 0.06 80);
+  --pastel-coral: oklch(0.78 0.16 40);        /* soft coral */
+  --pastel-coral-ink: oklch(0.28 0.06 30);
+  --pastel-lavender: oklch(0.88 0.09 300);    /* light lavender card */
+  --pastel-lavender-ink: oklch(0.28 0.08 290);
+  --pastel-mint: oklch(0.88 0.09 165);
+  --pastel-mint-ink: oklch(0.28 0.06 165);
+  --pastel-peach: oklch(0.9 0.07 55);
+
   --radius: 0.75rem;
 
   /* Light theme — icy white bg, deep navy text */
@@ -256,6 +269,30 @@
   background-image: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-primary) 40%, transparent), transparent);
   height: 1px;
 }
+
+/* Pastel canvas utilities (reference-inspired) */
+@utility bg-pastel-page { background-color: var(--pastel-page); }
+@utility bg-pastel-canvas { background-color: var(--pastel-canvas); }
+@utility bg-pastel-yellow { background-color: var(--pastel-yellow); color: var(--pastel-yellow-ink); }
+@utility bg-pastel-coral { background-color: var(--pastel-coral); color: var(--pastel-coral-ink); }
+@utility bg-pastel-lavender { background-color: var(--pastel-lavender); color: var(--pastel-lavender-ink); }
+@utility bg-pastel-mint { background-color: var(--pastel-mint); color: var(--pastel-mint-ink); }
+@utility bg-pastel-peach { background-color: var(--pastel-peach); color: var(--pastel-yellow-ink); }
+@utility text-display-hero {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  font-size: clamp(2.5rem, 6vw + 1rem, 5rem);
+}
+@utility text-display-xl {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-size: clamp(2rem, 4vw + 1rem, 3.5rem);
+}
+
 
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
