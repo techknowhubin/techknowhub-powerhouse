@@ -39,28 +39,21 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   return (
-    <div className="min-h-screen bg-pastel-page text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      {/* White rounded "canvas" holds the main content — reference style */}
-      <main className="px-2 pb-6 sm:px-4 sm:pb-8">
-        <div className="mx-auto max-w-[1400px] overflow-hidden rounded-[28px] bg-pastel-canvas shadow-elevated sm:rounded-[36px]">
-          <Hero />
-          <LogoStrip />
-          <PillarsGrid />
-          <MembershipBand />
-          <HowItWorks />
-          <LiveFromNetwork />
-          <PopularResources />
-          <ServicesStrip />
-          <ToolsStrip />
-          <FinalCTA />
-        </div>
-
-        {/* Benchmark stats + testimonials sit on the lavender page, like the reference right column */}
-        <div className="mx-auto mt-6 max-w-[1400px] sm:mt-8">
-          <StatsBand />
-          <Testimonials />
-        </div>
+      <main>
+        <Hero />
+        <LogoStrip />
+        <PillarsShowcase />
+        <StatsBand />
+        <MembershipBand />
+        <HowItWorks />
+        <LiveFromNetwork />
+        <PopularResources />
+        <ServicesStrip />
+        <ToolsStrip />
+        <Testimonials />
+        <FinalCTA />
       </main>
       <SiteFooter />
     </div>
@@ -114,7 +107,7 @@ function Hero() {
         </div>
 
         {/* Floating card — bottom-left product-style */}
-        <div className="pointer-events-none absolute -left-4 bottom-8 z-20 hidden w-52 rotate-[3deg] rounded-2xl bg-background p-3 shadow-elevated lg:block">
+        <div className="pointer-events-none absolute -left-4 bottom-8 z-20 hidden w-52 rotate-[3deg] rounded-2xl bg-background p-3 shadow-elevated ring-1 ring-border lg:block">
           <div className="flex items-center gap-3">
             <div className="h-12 w-12 shrink-0 rounded-xl bg-gradient-electric" />
             <div className="min-w-0">
@@ -136,7 +129,7 @@ function Hero() {
 
         {/* Center "phone" — a soft framed panel with a mini member card */}
         <div className="relative z-10 mx-auto flex max-w-md justify-center">
-          <div className="pointer-events-none absolute inset-x-0 top-8 -z-10 mx-auto h-72 w-72 rounded-full bg-gradient-electric opacity-25 blur-3xl" />
+          <div className="pointer-events-none absolute inset-x-0 top-8 -z-10 mx-auto h-72 w-72 rounded-full bg-pastel-lavender blur-2xl" />
           <div className="w-[280px] rounded-[36px] border-[10px] border-foreground bg-gradient-electric-deep p-4 shadow-elevated">
             <div className="mx-auto mt-1 h-5 w-24 rounded-b-2xl bg-foreground" />
             <div className="mt-6 space-y-4 text-white">
@@ -152,7 +145,7 @@ function Hero() {
                 <div className="flex-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-center text-[11px]">
                   Check in
                 </div>
-                <div className="flex-1 rounded-xl bg-white text-foreground px-2.5 py-1.5 text-center text-[11px] font-semibold">
+                <div className="flex-1 rounded-xl bg-white px-2.5 py-1.5 text-center text-[11px] font-semibold text-foreground">
                   Meet nearby
                 </div>
               </div>
@@ -167,7 +160,7 @@ function Hero() {
 function LogoStrip() {
   const items = ["T-Hub", "IIT-H", "IIM-B", "Nasscom", "Zoho", "Razorpay", "TiE"];
   return (
-    <section className="border-y border-border/60 bg-background px-4 py-8 sm:px-8 lg:px-14">
+    <section className="border-y border-border/60 px-4 py-8 sm:px-8 lg:px-14">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-4 text-muted-foreground/70">
         {items.map((n) => (
           <span key={n} className="font-display text-lg font-semibold tracking-tight">
@@ -179,44 +172,77 @@ function LogoStrip() {
   );
 }
 
-function PillarsGrid() {
+/* Large rounded pastel feature blocks — the signature reference layout */
+function PillarsShowcase() {
+  const tints = ["bg-pastel-lavender", "bg-pastel-yellow", "bg-pastel-mint", "bg-pastel-peach"];
+  const accents = ["bg-pastel-yellow", "bg-pastel-coral", "bg-pastel-lavender", "bg-pastel-mint"];
   return (
-    <section className="px-4 py-20 sm:px-8 lg:px-14 lg:py-28">
+    <section className="px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
       <SectionHeader
         eyebrow="Four pillars, one ecosystem"
         title="A platform designed for growth."
         sub="Balanced by design. Sustainable by intent. Connected by your Member ID."
       />
-      <div className="mx-auto mt-12 grid max-w-6xl gap-5 md:grid-cols-2">
+
+      <div className="mx-auto mt-14 max-w-6xl space-y-6">
         {pillars.map((p, i) => {
           const Icon = p.icon;
-          const tint = ["bg-pastel-lavender", "bg-pastel-yellow", "bg-pastel-mint", "bg-pastel-peach"][i % 4];
+          const flip = i % 2 === 1;
           return (
-            <Link
+            <div
               key={p.href}
-              to={p.href}
-              className={`group relative overflow-hidden rounded-3xl border border-border/50 p-7 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-elevated ${tint}`}
+              className={`grid items-center gap-10 overflow-hidden rounded-[32px] p-8 shadow-card sm:p-12 lg:grid-cols-2 lg:gap-14 ${tints[i % 4]}`}
             >
-              <div className="flex items-start justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-background/70 text-foreground ring-1 ring-border/50">
-                  <Icon className="h-5 w-5" />
+              {/* Text side */}
+              <div className={flip ? "lg:order-2" : ""}>
+                <span className="inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-1 label-mono">
+                  {p.eyebrow}
+                </span>
+                <h3 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">
+                  {p.title}
+                </h3>
+                <p className="mt-3 max-w-md text-[15px] opacity-80">{p.tagline}</p>
+                <ul className="mt-5 space-y-2 text-sm">
+                  {p.bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 opacity-70" /> {b}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={p.href}
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform hover:scale-[1.03]"
+                >
+                  Explore <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              {/* Visual side — floating mini-cards composition */}
+              <div className={`relative flex justify-center ${flip ? "lg:order-1" : ""}`}>
+                <div className="relative w-full max-w-sm">
+                  <div className="rounded-3xl bg-background/80 p-6 shadow-elevated ring-1 ring-border/50 backdrop-blur">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-foreground text-background">
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <div className="mt-4 font-display text-lg font-semibold text-foreground">{p.title}</div>
+                    <div className="mt-1 text-sm text-muted-foreground">{p.tagline}</div>
+                    <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-primary">
+                      Open {p.title.split(" ")[0].toLowerCase()} <ChevronRight className="h-3.5 w-3.5" />
+                    </div>
+                  </div>
+                  {/* Floating accent chip */}
+                  <div className={`absolute -right-3 -top-5 rotate-[5deg] rounded-2xl px-4 py-3 shadow-elevated sm:-right-6 ${accents[i % 4]}`}>
+                    <div className="label-mono opacity-70">Up to</div>
+                    <div className="font-display text-2xl font-semibold leading-none">
+                      {["20×", "3×", "48h", "100+"][i % 4]}
+                    </div>
+                    <div className="mt-1 text-[11px] opacity-80">
+                      {["faster discovery", "faster launch", "to first reply", "curated picks"][i % 4]}
+                    </div>
+                  </div>
                 </div>
-                <ArrowUpRight className="h-5 w-5 opacity-60 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" />
               </div>
-              <div className="mt-6 label-mono opacity-70">{p.eyebrow}</div>
-              <h3 className="mt-2 font-display text-2xl font-semibold">{p.title}</h3>
-              <p className="mt-2 text-[15px] opacity-80">{p.tagline}</p>
-              <ul className="mt-5 space-y-2 text-sm">
-                {p.bullets.map((b) => (
-                  <li key={b} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 opacity-70" /> {b}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold">
-                Explore <ChevronRight className="h-4 w-4" />
-              </div>
-            </Link>
+            </div>
           );
         })}
       </div>
@@ -224,18 +250,60 @@ function PillarsGrid() {
   );
 }
 
+/* "Achieving Superior Industry Benchmarks" — white cards with pastel icon chips */
+function StatsBand() {
+  const icons = [Users2, Lightbulb, Zap, MapPin, Download];
+  const chips = ["bg-pastel-lavender", "bg-pastel-yellow", "bg-pastel-mint", "bg-pastel-coral", "bg-pastel-peach"];
+  return (
+    <section className="px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
+      <div className="mx-auto max-w-4xl text-center">
+        <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 label-mono text-muted-foreground">
+          <TrendingUp className="h-3.5 w-3.5" /> Proven Stats
+        </span>
+        <h2 className="mt-4 text-display-xl text-foreground">
+          Achieving superior ecosystem benchmarks
+        </h2>
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background">
+          <Sparkles className="h-3.5 w-3.5" /> Built with the community, growing every week
+        </div>
+      </div>
+
+      <div className="mx-auto mt-12 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+        {stats.map((s, i) => {
+          const Icon = icons[i % icons.length];
+          return (
+            <div
+              key={s.label}
+              className="rounded-3xl border border-border/60 bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-elevated"
+            >
+              <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${chips[i % chips.length]}`}>
+                <Icon className="h-4 w-4" />
+              </div>
+              <div className="mt-6 font-display text-3xl font-semibold leading-none text-foreground sm:text-4xl">
+                {s.value}
+              </div>
+              <div className="mt-2 text-xs text-muted-foreground">{s.label}</div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* Membership — large rounded lavender block with the member card */
 function MembershipBand() {
   return (
-    <section className="relative overflow-hidden bg-surface px-4 py-20 sm:px-8 lg:px-14 lg:py-28">
-      <div className="pointer-events-none absolute inset-0 node-mesh opacity-40" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
+    <section className="px-4 py-6 sm:px-8 lg:px-14">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 overflow-hidden rounded-[32px] bg-pastel-lavender p-8 shadow-card sm:p-12 lg:grid-cols-2 lg:gap-16">
         <div className="order-2 lg:order-1">
-          <span className="label-mono text-primary">Membership · TechKnowHub ID</span>
-          <h2 className="mt-3 text-display-xl text-foreground">
-            Your TechKnowHub ID —<br />
-            <span className="text-gradient-electric">the network in your pocket.</span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-1 label-mono">
+            Membership · TechKnowHub ID
+          </span>
+          <h2 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">
+            Your TechKnowHub ID — the network in your pocket.
           </h2>
-          <p className="mt-4 max-w-lg text-[15px] text-muted-foreground">
+          <p className="mt-4 max-w-lg text-[15px] opacity-80">
             A single ID that works online and offline. Post ideas, connect with members in your city, and
             check in at partner coworking spaces and cafés with member perks.
           </p>
@@ -247,10 +315,10 @@ function MembershipBand() {
               "Request meetups right where you already are",
             ].map((t) => (
               <li key={t} className="flex items-start gap-3">
-                <span className="mt-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 text-primary">
+                <span className="mt-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background">
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
-                <span className="text-[15px] text-foreground/90">{t}</span>
+                <span className="text-[15px]">{t}</span>
               </li>
             ))}
           </ul>
@@ -258,13 +326,13 @@ function MembershipBand() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/membership"
-              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background"
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition-transform hover:scale-[1.03]"
             >
               View Memberships <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/venues"
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-semibold text-foreground hover:bg-accent"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/60 px-6 py-3 text-sm font-semibold backdrop-blur transition-colors hover:bg-background"
             >
               <MapPin className="h-4 w-4" /> Browse partner venues
             </Link>
@@ -273,7 +341,7 @@ function MembershipBand() {
 
         <div className="order-1 flex justify-center lg:order-2 lg:justify-end">
           <div className="relative">
-            <div className="pointer-events-none absolute -inset-10 rounded-full bg-gradient-electric opacity-20 blur-3xl" />
+            <div className="pointer-events-none absolute -inset-10 rounded-full bg-background/50 blur-3xl" />
             <MemberCard tilt className="float-y" />
           </div>
         </div>
@@ -312,20 +380,22 @@ function HowItWorks() {
 
 function LiveFromNetwork() {
   return (
-    <section className="border-y border-border bg-surface px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
-      <div className="mx-auto max-w-6xl">
+    <section className="px-4 py-6 sm:px-8 lg:px-14">
+      <div className="mx-auto max-w-6xl rounded-[32px] bg-pastel-mint p-8 shadow-card sm:p-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-2 label-mono text-growth">
+            <span className="inline-flex items-center gap-2 label-mono">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inset-0 rounded-full bg-growth pulse-dot" />
                 <span className="relative h-2 w-2 rounded-full bg-growth" />
               </span>
               Live from the network
             </span>
-            <h2 className="mt-2 text-display-xl text-foreground">Ideas being built right now.</h2>
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">
+              Ideas being built right now.
+            </h2>
           </div>
-          <Link to="/network" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <Link to="/network" className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform hover:scale-[1.03]">
             Browse all ideas <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -335,7 +405,7 @@ function LiveFromNetwork() {
             <Link
               key={i.slug}
               to="/network"
-              className="group flex flex-col rounded-3xl border border-border bg-card p-6 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated"
+              className="group flex flex-col rounded-3xl bg-background/90 p-6 shadow-card ring-1 ring-border/40 backdrop-blur transition-all hover:-translate-y-0.5 hover:shadow-elevated"
             >
               <div className="flex items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 label-mono ${
@@ -451,24 +521,30 @@ function PopularResources() {
   );
 }
 
+/* Services — large rounded yellow block */
 function ServicesStrip() {
   return (
-    <section className="border-y border-border bg-surface px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.1fr_2fr] lg:items-center">
+    <section className="px-4 py-6 sm:px-8 lg:px-14">
+      <div className="mx-auto grid max-w-6xl gap-10 rounded-[32px] bg-pastel-yellow p-8 shadow-card sm:p-12 lg:grid-cols-[1.1fr_2fr] lg:items-center">
         <div>
-          <span className="label-mono text-primary">Eco Solutions</span>
-          <h2 className="mt-2 text-display-xl text-foreground">
+          <span className="inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-1 label-mono">
+            Eco Solutions
+          </span>
+          <h2 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">
             End-to-end services, one accountable partner.
           </h2>
-          <p className="mt-4 text-[15px] text-muted-foreground">
+          <p className="mt-4 text-[15px] opacity-80">
             Delivered by our in-house team or vetted partners — from launch and legal to printing,
             packaging and interiors. You get one point of contact: TechKnowHub.
           </p>
-          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary">
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-background/70 px-3.5 py-1.5 text-xs font-medium ring-1 ring-border/50">
             <ShieldCheck className="h-4 w-4" /> Single point of accountability
           </div>
           <div className="mt-6">
-            <Link to="/services" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <Link
+              to="/services"
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform hover:scale-[1.03]"
+            >
               See all services <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -479,7 +555,7 @@ function ServicesStrip() {
             <Link
               key={c}
               to="/services"
-              className="group inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+              className="group inline-flex items-center gap-2 rounded-full bg-background/80 px-4 py-2.5 text-sm font-medium ring-1 ring-border/40 backdrop-blur transition-all hover:-translate-y-0.5 hover:shadow-card"
             >
               {c}
               <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -535,80 +611,68 @@ function ToolsStrip() {
   );
 }
 
-function StatsBand() {
-  // Reference-inspired "Achieving Superior Industry Benchmarks" section — sits on lavender page bg.
-  const icons = [Users2, Lightbulb, Zap, MapPin, Download];
-  const tints = ["bg-pastel-lavender", "bg-pastel-yellow", "bg-pastel-mint", "bg-pastel-coral", "bg-pastel-peach"];
-  return (
-    <section className="px-4 py-16 sm:px-6 lg:py-20">
-      <div className="mx-auto max-w-4xl text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-foreground px-3 py-1 label-mono text-background">
-          <TrendingUp className="h-3.5 w-3.5" /> Proven Stats
-        </span>
-        <h2 className="mt-4 text-display-xl text-foreground">
-          Achieving superior <span className="text-gradient-electric">ecosystem benchmarks.</span>
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl text-[15px] text-muted-foreground">
-          Built with the community, growing every week across four cities.
-        </p>
-      </div>
-
-      <div className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-        {stats.map((s, i) => {
-          const Icon = icons[i];
-          return (
-            <div key={s.label} className={`rounded-3xl p-5 shadow-card ${tints[i]}`}>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-background/70 ring-1 ring-border/50">
-                <Icon className="h-4 w-4" />
-              </div>
-              <div className="mt-6 font-display text-3xl font-semibold leading-none sm:text-4xl">
-                {s.value}
-              </div>
-              <div className="mt-2 text-xs opacity-80">{s.label}</div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
+/* "The results speak for themselves" — quote cards + lavender metrics panel */
 function Testimonials() {
   return (
-    <section className="px-4 pb-20 pt-4 sm:px-6">
+    <section className="px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
       <div className="mx-auto max-w-4xl text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-foreground px-3 py-1 label-mono text-background">
+        <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 label-mono text-muted-foreground">
           Our Members
         </span>
         <h2 className="mt-4 text-display-xl text-foreground">The results speak for themselves.</h2>
       </div>
-      <div className="mx-auto mt-10 grid max-w-6xl gap-5 md:grid-cols-3">
-        {testimonials.map((t) => (
-          <figure
-            key={t.memberId}
-            className="relative flex flex-col rounded-3xl bg-pastel-canvas p-6 shadow-card"
-          >
-            <Quote className="h-6 w-6 text-primary/40" />
-            <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-foreground">
-              "{t.quote}"
-            </blockquote>
-            <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-electric font-display text-sm font-semibold text-white">
-                {t.name.split(" ").map((n) => n[0]).join("")}
+
+      <div className="mx-auto mt-12 grid max-w-6xl gap-5 lg:grid-cols-[2fr_1fr]">
+        <div className="grid gap-5 md:grid-cols-2">
+          {testimonials.slice(0, 2).map((t) => (
+            <figure
+              key={t.memberId}
+              className="relative flex flex-col rounded-3xl border border-border/60 bg-card p-6 shadow-card"
+            >
+              <Quote className="h-6 w-6 text-primary/40" />
+              <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-foreground">
+                "{t.quote}"
+              </blockquote>
+              <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-electric font-display text-sm font-semibold text-white">
+                  {t.name.split(" ").map((n) => n[0]).join("")}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground">{t.name}</div>
+                  <div className="text-xs text-muted-foreground">{t.role}</div>
+                  <div className="font-mono text-[10px] tracking-widest text-muted-foreground">{t.memberId}</div>
+                </div>
+                <div className="ml-auto flex text-primary">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                  ))}
+                </div>
               </div>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground">{t.name}</div>
-                <div className="text-xs text-muted-foreground">{t.role}</div>
-                <div className="font-mono text-[10px] tracking-widest text-muted-foreground">{t.memberId}</div>
+            </figure>
+          ))}
+        </div>
+
+        {/* Lavender metrics panel — like the reference case-study card */}
+        <div className="flex flex-col justify-between gap-8 rounded-3xl bg-pastel-lavender p-7 shadow-card">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-current/20 px-3 py-1 label-mono">
+            Ecosystem impact
+          </span>
+          <div className="space-y-7">
+            {[
+              { v: "2,400+", l: "Verified members" },
+              { v: "₹1.4Cr+", l: "Business transacted" },
+              { v: "92%", l: "Find a collaborator in 30 days" },
+            ].map((m) => (
+              <div key={m.l}>
+                <div className="font-display text-4xl font-semibold leading-none">{m.v}</div>
+                <div className="mt-1.5 label-mono opacity-70">{m.l}</div>
               </div>
-              <div className="ml-auto flex text-primary">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="h-3.5 w-3.5 fill-current" />
-                ))}
-              </div>
-            </div>
-          </figure>
-        ))}
+            ))}
+          </div>
+          <Link to="/members" className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
+            Meet the members <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -616,31 +680,33 @@ function Testimonials() {
 
 function FinalCTA() {
   return (
-    <section className="relative overflow-hidden bg-surface px-4 py-24 text-center sm:px-8 lg:px-14">
-      <div className="pointer-events-none absolute inset-0 node-mesh opacity-40" />
-      <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[500px] -translate-x-1/2 radial-glow" />
-      <div className="relative mx-auto max-w-3xl">
-        <span className="label-mono text-primary">Ready when you are</span>
-        <h2 className="mt-3 text-display-xl text-foreground">
-          Have an idea? <span className="text-gradient-electric">Or looking for one?</span>
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-[15px] text-muted-foreground">
-          Post your idea to the network, or book a free consultation. We connect the dots — from spark to
-          launch, across your city.
-        </p>
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            to="/network"
-            className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-[15px] font-semibold text-background"
-          >
-            Post Your Idea <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link
-            to="/contact"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3.5 text-[15px] font-semibold text-foreground hover:bg-accent"
-          >
-            Get a Free Consultation
-          </Link>
+    <section className="px-4 pb-20 pt-6 sm:px-8 lg:px-14">
+      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[32px] bg-pastel-coral p-8 text-center shadow-card sm:p-16">
+        <div className="relative mx-auto max-w-3xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-1 label-mono">
+            Ready when you are
+          </span>
+          <h2 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-5xl">
+            Have an idea? Or looking for one?
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-[15px] opacity-80">
+            Post your idea to the network, or book a free consultation. We connect the dots — from spark to
+            launch, across your city.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              to="/network"
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-[15px] font-semibold text-background transition-transform hover:scale-[1.03]"
+            >
+              Post Your Idea <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/60 px-6 py-3.5 text-[15px] font-semibold backdrop-blur transition-colors hover:bg-background"
+            >
+              Get a Free Consultation
+            </Link>
+          </div>
         </div>
       </div>
     </section>
