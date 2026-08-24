@@ -1,0 +1,46 @@
+.heroContainer {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #05030d;
+  isolation: isolate;
+}
+
+.coronaSpin {
+  animation: om-corona-spin 26s linear infinite;
+}
+
+.coronaSpinRev {
+  animation: om-corona-spin-rev 18s linear infinite;
+}
+
+.halo {
+  animation: om-halo 7.5s ease-in-out infinite;
+}
+
+.breathe {
+  animation: om-breathe 6s ease-in-out infinite;
+}
+
+@keyframes om-corona-spin { 
+  from { transform: rotate(0deg); } 
+  to { transform: rotate(360deg); } 
+}
+@keyframes om-corona-spin-rev { 
+  from { transform: rotate(360deg); } 
+  to { transform: rotate(0deg); } 
+}
+@keyframes om-breathe { 
+  0%, 100% { transform: scale(1); opacity: .82; } 
+  50% { transform: scale(1.075); opacity: 1; } 
+}
+@keyframes om-halo { 
+  0%, 100% { opacity: .45; transform: scale(1); } 
+  50% { opacity: .8; transform: scale(1.06); } 
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coronaSpin, .coronaSpinRev, .halo, .breathe {
+    animation: none !important;
+  }
+}

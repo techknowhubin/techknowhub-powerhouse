@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { AnimatedHero } from "@/components/animated-hero";
 import { MemberCard } from "@/components/member-card";
 import { pillars } from "@/data/pillars";
 import {
@@ -42,7 +43,7 @@ function HomePage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main>
-        <Hero />
+        <AnimatedHero />
         <LogoStrip />
         <PillarsShowcase />
         <StatsBand />
@@ -62,100 +63,6 @@ function HomePage() {
 
 /* ---------- Sections ---------- */
 
-function Hero() {
-  return (
-    <section className="relative px-4 pb-16 pt-12 sm:px-8 sm:pt-16 lg:px-14 lg:pb-24 lg:pt-20">
-      <div className="mx-auto max-w-5xl text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-1.5 label-mono text-primary">
-          <Sparkles className="h-3.5 w-3.5" /> The Powerhouse of Startups & Businesses
-        </span>
-
-        <h1 className="mt-6 text-display-hero text-foreground">
-          Meet the ecosystem where{" "}
-          <span className="text-gradient-electric">ideas become companies.</span>
-        </h1>
-
-        <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground sm:text-lg">
-          Share ideas, meet your people at partner cafés and coworking spaces across your city, and get
-          the services, templates and tools to build — 3× faster than going it alone.
-        </p>
-
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            to="/signup"
-            className="group inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-[15px] font-semibold text-background transition-transform hover:scale-[1.02]"
-          >
-            Get Started — For Free
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <Link
-            to="/network"
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-6 py-3.5 text-[15px] font-semibold text-foreground transition-colors hover:bg-accent"
-          >
-            Explore the Platform
-          </Link>
-        </div>
-      </div>
-
-      {/* Playful mockup with floating pastel accent cards, mirroring the reference layout */}
-      <div className="relative mx-auto mt-14 max-w-5xl">
-        {/* Floating cards — left top */}
-        <div className="pointer-events-none absolute -left-2 top-4 z-20 hidden w-56 rotate-[-4deg] rounded-2xl bg-pastel-yellow p-5 shadow-elevated md:block">
-          <Clock className="h-5 w-5" />
-          <div className="mt-6 font-display text-3xl font-semibold leading-none">3× faster</div>
-          <div className="mt-1.5 text-xs opacity-80">Idea to first customer</div>
-        </div>
-
-        {/* Floating card — bottom-left product-style */}
-        <div className="pointer-events-none absolute -left-4 bottom-8 z-20 hidden w-52 rotate-[3deg] rounded-2xl bg-background p-3 shadow-elevated ring-1 ring-border lg:block">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 shrink-0 rounded-xl bg-gradient-electric" />
-            <div className="min-w-0">
-              <div className="truncate text-[13px] font-semibold text-foreground">Share your idea</div>
-              <div className="text-[11px] text-muted-foreground">as a member post</div>
-            </div>
-          </div>
-          <button className="mt-3 w-full rounded-full bg-foreground py-1.5 text-[11px] font-semibold text-background">
-            Post idea
-          </button>
-        </div>
-
-        {/* Floating card — right coral globe */}
-        <div className="pointer-events-none absolute -right-2 bottom-16 z-20 hidden w-56 rotate-[4deg] rounded-2xl bg-pastel-coral p-5 shadow-elevated md:block">
-          <Globe className="h-5 w-5" />
-          <div className="mt-6 font-display text-3xl font-semibold leading-none">2,400+</div>
-          <div className="mt-1.5 text-xs opacity-80">Members across 4 cities</div>
-        </div>
-
-        {/* Center "phone" — a soft framed panel with a mini member card */}
-        <div className="relative z-10 mx-auto flex max-w-md justify-center">
-          <div className="pointer-events-none absolute inset-x-0 top-8 -z-10 mx-auto h-72 w-72 rounded-full bg-pastel-lavender blur-2xl" />
-          <div className="w-[280px] rounded-[36px] border-[10px] border-foreground bg-gradient-electric-deep p-4 shadow-elevated">
-            <div className="mx-auto mt-1 h-5 w-24 rounded-b-2xl bg-foreground" />
-            <div className="mt-6 space-y-4 text-white">
-              <div className="label-mono text-white/70">TechKnowHub · Member</div>
-              <div className="font-display text-lg font-semibold leading-snug">
-                Your city.<br />Your ecosystem.<br />Your ID.
-              </div>
-              <div className="rounded-2xl bg-white/10 p-3 backdrop-blur">
-                <div className="label-mono text-white/70">Member ID</div>
-                <div className="mt-1 font-mono text-sm tracking-widest">TKH-TG-HYD-00127</div>
-              </div>
-              <div className="flex gap-2">
-                <div className="flex-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-center text-[11px]">
-                  Check in
-                </div>
-                <div className="flex-1 rounded-xl bg-white px-2.5 py-1.5 text-center text-[11px] font-semibold text-foreground">
-                  Meet nearby
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function LogoStrip() {
   const items = ["T-Hub", "IIT-H", "IIM-B", "Nasscom", "Zoho", "Razorpay", "TiE"];
@@ -177,7 +84,7 @@ function PillarsShowcase() {
   const tints = ["bg-pastel-lavender", "bg-pastel-yellow", "bg-pastel-mint", "bg-pastel-peach"];
   const accents = ["bg-pastel-yellow", "bg-pastel-coral", "bg-pastel-lavender", "bg-pastel-mint"];
   return (
-    <section className="px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
+    <section id="ecosystem" className="px-4 py-20 sm:px-8 lg:px-14 lg:py-24">
       <SectionHeader
         eyebrow="Four pillars, one ecosystem"
         title="A platform designed for growth."
