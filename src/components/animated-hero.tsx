@@ -288,10 +288,10 @@ class AnimationEngine {
   buildDom() {
     const back = this.backRef, front = this.frontRef;
     back.innerHTML = ""; front.innerHTML = "";
-    this.gOrbits = el("g", {}); this.gMesh = el("g", {});
-    this.gBack = el("g", {}); this.gFront = el("g", {});
-    back.appendChild(this.gOrbits); back.appendChild(this.gMesh); back.appendChild(this.gBack);
-    front.appendChild(this.gFront);
+    this.gOrbits = el("g", {}) as unknown as SVGGElement; this.gMesh = el("g", {}) as unknown as SVGGElement;
+    this.gBack = el("g", {}) as unknown as SVGGElement; this.gFront = el("g", {}) as unknown as SVGGElement;
+    back.appendChild(this.gOrbits!); back.appendChild(this.gMesh!); back.appendChild(this.gBack!);
+    front.appendChild(this.gFront!);
     this.ringEls = this.rings.map(() => {
       const e = el("ellipse", { fill: "none", stroke: "rgba(255,255,255,.085)", "stroke-width": 1 });
       this.gOrbits!.appendChild(e); return e as unknown as SVGEllipseElement;
