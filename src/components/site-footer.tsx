@@ -37,7 +37,7 @@ const groups = [
   {
     title: "Company",
     links: [
-      { to: "/", label: "About" },
+      { to: "/about", label: "About" },
       { to: "/", label: "Blog" },
       { to: "/contact", label: "Contact" },
       { to: "/", label: "FAQ" },

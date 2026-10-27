@@ -44,7 +44,7 @@ function HomePage() {
       <SiteHeader />
       <main>
         <AnimatedHero />
-        <LogoStrip />
+
         <PillarsShowcase />
         <StatsBand />
         <MembershipBand />
@@ -64,20 +64,7 @@ function HomePage() {
 /* ---------- Sections ---------- */
 
 
-function LogoStrip() {
-  const items = ["T-Hub", "IIT-H", "IIM-B", "Nasscom", "Zoho", "Razorpay", "TiE"];
-  return (
-    <section className="border-y border-border/60 px-4 py-8 sm:px-8 lg:px-14">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-4 text-muted-foreground/70">
-        {items.map((n) => (
-          <span key={n} className="font-display text-lg font-semibold tracking-tight">
-            {n}
-          </span>
-        ))}
-      </div>
-    </section>
-  );
-}
+
 
 /* Large rounded pastel feature blocks — the signature reference layout */
 function PillarsShowcase() {
