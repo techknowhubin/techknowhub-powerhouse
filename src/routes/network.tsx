@@ -1,9 +1,20 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Filter, Flame, MapPin, Plus, Search, Sparkles, Users2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Check, Filter, Flame, MapPin, Plus, Search, Sparkles, Users2, X } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { cities, ideas, ideaStages, ideaTypes, lookingForTags, type Idea } from "@/data/network";
+import { Modal } from "@/components/ui/modal";
+import { cities, ideas, ideaStages, ideaTypes, lookingForTags, type IdeaStage, type IdeaType } from "@/data/network";
+import {
+  createIdea,
+  createIntroRequest,
+  fetchIdeas,
+  fetchUserIdeaInterests,
+  toggleIdeaInterest,
+  type IdeaWithId,
+} from "@/lib/supabase/queries";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/network")({
   head: () => ({
@@ -18,16 +29,34 @@ export const Route = createFileRoute("/network")({
 });
 
 function NetworkPage() {
+  const { user } = useAuth();
+  const { data: ideaList = ideas } = useQuery({
+    queryKey: ["ideas"],
+    queryFn: fetchIdeas,
+    initialData: ideas,
+  });
+  const { data: myInterests = [] } = useQuery({
+    queryKey: ["idea_interests", user?.id],
+    queryFn: () => fetchUserIdeaInterests(user!.id),
+    enabled: Boolean(user?.id),
+  });
   const [q, setQ] = useState("");
   const [city, setCity] = useState<string>("All cities");
   const [type, setType] = useState<string>("All types");
   const [stage, setStage] = useState<string>("All stages");
   const [sort, setSort] = useState<"trending" | "newest" | "interested">("trending");
   const [openPost, setOpenPost] = useState(false);
-  const [active, setActive] = useState<Idea | null>(null);
+  const [active, setActive] = useState<IdeaWithId | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("post") === "1") setOpenPost(true);
+    }
+  }, []);
 
   const filtered = useMemo(() => {
-    let list = ideas.filter((i) => {
+    let list = ideaList.filter((i) => {
       if (city !== "All cities" && i.city !== city) return false;
       if (type !== "All types" && i.type !== type) return false;
       if (stage !== "All stages" && i.stage !== stage) return false;
@@ -38,7 +67,7 @@ function NetworkPage() {
     else if (sort === "interested") list = [...list].sort((a, b) => b.interested - a.interested);
     else list = [...list].sort((a, b) => Number(!!b.hot) - Number(!!a.hot) || b.interested - a.interested);
     return list;
-  }, [q, city, type, stage, sort]);
+  }, [ideaList, q, city, type, stage, sort]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -172,7 +201,13 @@ function NetworkPage() {
       </main>
 
       {openPost && <PostIdeaDialog onClose={() => setOpenPost(false)} />}
-      {active && <IdeaDetailDialog idea={active} onClose={() => setActive(null)} />}
+      {active && (
+        <IdeaDetailDialog
+          idea={active}
+          isInterested={Boolean(active.id && myInterests.includes(active.id))}
+          onClose={() => setActive(null)}
+        />
+      )}
 
       <SiteFooter />
     </div>
@@ -203,7 +238,76 @@ function StagePill({ stage }: { stage: string }) {
   return <span className="rounded-full border border-border bg-background px-2.5 py-1 label-mono text-muted-foreground">{stage}</span>;
 }
 
-function IdeaDetailDialog({ idea, onClose }: { idea: Idea; onClose: () => void }) {
+function IdeaDetailDialog({
+  idea,
+  isInterested,
+  onClose,
+}: {
+  idea: IdeaWithId;
+  isInterested: boolean;
+  onClose: () => void;
+}) {
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [toggling, setToggling] = useState(false);
+  const [localInterested, setLocalInterested] = useState(isInterested);
+  const [localCount, setLocalCount] = useState(idea.interested);
+  const [showIntroForm, setShowIntroForm] = useState(false);
+  const [requestType, setRequestType] = useState<"intro" | "mentor" | "investor" | "cofounder">("intro");
+  const [introMsg, setIntroMsg] = useState("");
+  const [sendingIntro, setSendingIntro] = useState(false);
+  const [introSent, setIntroSent] = useState(false);
+
+  async function handleInterest() {
+    if (!user) {
+      onClose();
+      navigate({ to: "/login" });
+      return;
+    }
+    if (!idea.id) return;
+    setToggling(true);
+    try {
+      const next = await toggleIdeaInterest(user.id, idea.id, localInterested);
+      setLocalInterested(next);
+      setLocalCount((c) => (next ? c + 1 : Math.max(0, c - 1)));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["ideas"] }),
+        queryClient.invalidateQueries({ queryKey: ["idea_interests", user.id] }),
+      ]);
+    } finally {
+      setToggling(false);
+    }
+  }
+
+  async function handleIntroSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!user) {
+      onClose();
+      navigate({ to: "/login" });
+      return;
+    }
+    setSendingIntro(true);
+    try {
+      await createIntroRequest({
+        senderId: user.id,
+        senderName: profile?.full_name || user.email?.split("@")[0] || "Member",
+        senderMemberId: profile?.member_id || "TKH-MEMBER",
+        recipientMemberId: idea.postedBy.memberId,
+        recipientName: idea.postedBy.name,
+        ideaId: idea.id ?? null,
+        ideaTitle: idea.title,
+        requestType,
+        message: introMsg,
+      });
+      setIntroSent(true);
+      setShowIntroForm(false);
+      await queryClient.invalidateQueries({ queryKey: ["intro_requests", user.id] });
+    } finally {
+      setSendingIntro(false);
+    }
+  }
+
   return (
     <Dialog onClose={onClose}>
       <div className="flex items-start justify-between gap-4">
@@ -236,14 +340,78 @@ function IdeaDetailDialog({ idea, onClose }: { idea: Idea; onClose: () => void }
         </div>
       </div>
 
+      {introSent && (
+        <div className="mt-4 rounded-xl border border-growth/30 bg-growth/10 px-4 py-3 text-sm text-growth">
+          Intro request sent to {idea.postedBy.name}. Track it anytime in your Dashboard.
+        </div>
+      )}
+
+      {showIntroForm && (
+        <form onSubmit={handleIntroSubmit} className="mt-4 space-y-3 rounded-xl border border-border bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="label-mono text-primary">Request intro</span>
+            <select
+              value={requestType}
+              onChange={(e) => setRequestType(e.target.value as typeof requestType)}
+              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium"
+            >
+              <option value="intro">General intro</option>
+              <option value="cofounder">Co-founder fit</option>
+              <option value="investor">Investor interest</option>
+              <option value="mentor">Mentor / Advisor</option>
+            </select>
+          </div>
+          <textarea
+            required
+            rows={2}
+            value={introMsg}
+            onChange={(e) => setIntroMsg(e.target.value)}
+            placeholder={`Introduce yourself to ${idea.postedBy.name} and share how you can help...`}
+            className={`${fieldInputCls} resize-none`}
+          />
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowIntroForm(false)} className="rounded-full border border-border px-3 py-1.5 text-xs font-medium">
+              Cancel
+            </button>
+            <button type="submit" disabled={sendingIntro} className="rounded-full bg-gradient-electric px-4 py-1.5 text-xs font-semibold text-white">
+              {sendingIntro ? "Sending..." : "Send request"}
+            </button>
+          </div>
+        </form>
+      )}
+
       <div className="mt-6 flex items-center justify-between border-t border-border pt-5">
         <div className="flex items-center gap-1.5 text-sm text-growth">
-          <Users2 className="h-4 w-4" /> {idea.interested} members interested
+          <Users2 className="h-4 w-4" /> {localCount} members interested
         </div>
         <div className="flex gap-2">
-          <button className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-accent">Request intro</button>
-          <button className="inline-flex items-center gap-2 rounded-full bg-gradient-electric px-4 py-2 text-sm font-semibold text-white shadow-glow-soft">
-            I'm interested <ArrowRight className="h-4 w-4" />
+          <button
+            type="button"
+            onClick={() => {
+              if (!user) {
+                onClose();
+                navigate({ to: "/login" });
+                return;
+              }
+              setShowIntroForm((v) => !v);
+            }}
+            className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold hover:bg-accent"
+          >
+            Request intro
+          </button>
+          <button
+            type="button"
+            disabled={toggling}
+            onClick={handleInterest}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              localInterested
+                ? "border border-growth/30 bg-growth/15 text-growth"
+                : "bg-gradient-electric text-white shadow-glow-soft"
+            }`}
+          >
+            {localInterested ? <Check className="h-4 w-4" /> : null}
+            {localInterested ? "Interested" : "I'm interested"}
+            {!localInterested && <ArrowRight className="h-4 w-4" />}
           </button>
         </div>
       </div>
@@ -252,9 +420,50 @@ function IdeaDetailDialog({ idea, onClose }: { idea: Idea; onClose: () => void }
 }
 
 function PostIdeaDialog({ onClose }: { onClose: () => void }) {
-  const [type, setType] = useState("startup");
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [type, setType] = useState<IdeaType>("startup");
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [city, setCity] = useState("Hyderabad");
+  const [stage, setStage] = useState<IdeaStage>("Idea");
   const [tags, setTags] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!user) {
+      onClose();
+      navigate({ to: "/login" });
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+    try {
+      await createIdea({
+        authorId: user.id,
+        postedByName: profile?.full_name || user.email?.split("@")[0] || "Founder",
+        postedByRole: profile?.role || "Founder",
+        postedByMemberId: profile?.member_id || "TKH-MEMBER",
+        type,
+        stage,
+        title,
+        summary,
+        city,
+        lookingFor: tags,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["ideas"] });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to post idea.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Dialog onClose={onClose}>
       {submitted ? (
@@ -262,22 +471,37 @@ function PostIdeaDialog({ onClose }: { onClose: () => void }) {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-growth/15 text-growth">
             <Sparkles className="h-5 w-5" />
           </div>
-          <h3 className="mt-4 font-display text-xl font-semibold text-foreground">Idea posted (preview)</h3>
-          <p className="mt-2 text-sm text-muted-foreground">Your idea will appear in the hub after moderation. Members can now request intros.</p>
+          <h3 className="mt-4 font-display text-xl font-semibold text-foreground">Idea is live!</h3>
+          <p className="mt-2 text-sm text-muted-foreground">Your idea is now published in the Ideas Hub. Members can express interest and request intros.</p>
           <button onClick={onClose} className="mt-6 inline-flex rounded-full bg-gradient-electric px-5 py-2.5 text-sm font-semibold text-white shadow-glow-soft">Done</button>
         </div>
+      ) : !user ? (
+        <div className="py-6 text-center">
+          <h3 className="font-display text-xl font-semibold text-foreground">Sign in to post an idea</h3>
+          <p className="mt-2 text-sm text-muted-foreground">Your Member ID is attached to every idea so founders, mentors, and investors can reach you.</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button onClick={() => { onClose(); navigate({ to: "/login" }); }} className="rounded-full bg-gradient-electric px-5 py-2.5 text-sm font-semibold text-white shadow-glow-soft">Log in</button>
+            <button onClick={() => { onClose(); navigate({ to: "/signup" }); }} className="rounded-full border border-border px-5 py-2.5 text-sm font-medium">Join Now</button>
+          </div>
+        </div>
       ) : (
-        <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}>
+        <form onSubmit={handleSubmit}>
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-semibold text-foreground">Post an idea</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1 text-muted-foreground hover:bg-accent"><X className="h-4 w-4" /></button>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">Share what you're building. Members can express interest and request intros.</p>
 
+          {error && (
+            <div className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
+              {error}
+            </div>
+          )}
+
           <div className="mt-5 space-y-4">
             <Field label="Idea type">
               <div className="flex flex-wrap gap-2">
-                {["startup", "business", "proven-concept"].map((t) => (
+                {(["startup", "business", "proven-concept"] as const).map((t) => (
                   <button
                     type="button"
                     key={t}
@@ -290,20 +514,20 @@ function PostIdeaDialog({ onClose }: { onClose: () => void }) {
               </div>
             </Field>
             <Field label="Title">
-              <input required placeholder="A one-line description of your idea" className={fieldInputCls} />
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A one-line description of your idea" className={fieldInputCls} />
             </Field>
             <Field label="Summary">
-              <textarea required rows={3} placeholder="What problem, for whom, and why now?" className={`${fieldInputCls} resize-none`} />
+              <textarea required rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="What problem, for whom, and why now?" className={`${fieldInputCls} resize-none`} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="City">
-                <select className={fieldInputCls}>
-                  {cities.filter((c) => c !== "All cities").map((c) => <option key={c}>{c}</option>)}
+                <select value={city} onChange={(e) => setCity(e.target.value)} className={fieldInputCls}>
+                  {cities.filter((c) => c !== "All cities").map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Field>
               <Field label="Stage">
-                <select className={fieldInputCls}>
-                  {ideaStages.filter((s) => s !== "All stages").map((s) => <option key={s}>{s}</option>)}
+                <select value={stage} onChange={(e) => setStage(e.target.value as IdeaStage)} className={fieldInputCls}>
+                  {ideaStages.filter((s) => s !== "All stages").map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </Field>
             </div>
@@ -328,8 +552,8 @@ function PostIdeaDialog({ onClose }: { onClose: () => void }) {
 
           <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
             <button type="button" onClick={onClose} className="rounded-full border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-accent">Cancel</button>
-            <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-gradient-electric px-5 py-2 text-sm font-semibold text-white shadow-glow-soft">
-              Post idea <ArrowRight className="h-4 w-4" />
+            <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-full bg-gradient-electric px-5 py-2 text-sm font-semibold text-white shadow-glow-soft disabled:opacity-60">
+              {submitting ? "Posting..." : "Post idea"} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </form>
@@ -352,13 +576,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Dialog({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-border bg-background p-6 shadow-elevated sm:rounded-3xl sm:p-8"
-      >
-        {children}
-      </div>
-    </div>
+    <Modal onClose={onClose} size="lg" className="p-6 sm:p-8">
+      {children}
+    </Modal>
   );
 }

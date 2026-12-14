@@ -137,8 +137,8 @@
   --sidebar-ring: oklch(0.55 0.22 262);
 
   /* Signature */
-  --gradient-electric: linear-gradient(135deg, #2B5CE6 0%, #6B9AFF 100%);
-  --gradient-electric-deep: linear-gradient(135deg, #1E3FA8 0%, #2B5CE6 55%, #6B9AFF 100%);
+  --gradient-electric: linear-gradient(135deg, #0E163B 0%, #1F3FA6 100%);
+  --gradient-electric-deep: linear-gradient(135deg, #090E29 0%, #1F3FA6 100%);
   --glow-blue: 0 20px 60px -20px color-mix(in oklab, oklch(0.55 0.22 262) 55%, transparent);
   --glow-blue-soft: 0 10px 40px -15px color-mix(in oklab, oklch(0.55 0.22 262) 35%, transparent);
   --shadow-card: 0 1px 2px oklch(0.16 0.04 265 / 0.04), 0 8px 24px -8px oklch(0.16 0.04 265 / 0.08);

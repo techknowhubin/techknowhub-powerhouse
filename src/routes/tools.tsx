@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
+  Bookmark,
   Bot,
   Calculator,
   Check,
@@ -25,6 +27,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { Modal } from "@/components/ui/modal";
 import {
   bestForOptions,
   pricingModels,
@@ -33,6 +36,8 @@ import {
   type Tool,
   type ToolCategory,
 } from "@/data/tools";
+import { fetchTools, fetchUserSavedTools, toggleSavedTool } from "@/lib/supabase/queries";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/tools")({
   head: () => ({
@@ -67,6 +72,26 @@ const categoryMeta: Record<ToolCategory, { icon: LucideIcon; tint: string }> = {
 const PAGE_SIZE = 12;
 
 function ToolsPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: toolList = tools } = useQuery({
+    queryKey: ["tools"],
+    queryFn: fetchTools,
+    initialData: tools,
+  });
+  const { data: savedSlugs = [] } = useQuery({
+    queryKey: ["saved_tools", user?.id],
+    queryFn: () => fetchUserSavedTools(user!.id),
+    enabled: Boolean(user?.id),
+  });
+  const saveMutation = useMutation({
+    mutationFn: ({ slug, saved }: { slug: string; saved: boolean }) =>
+      toggleSavedTool(user!.id, slug, saved),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["saved_tools", user?.id] });
+    },
+  });
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("All");
   const [pricing, setPricing] = useState<string>("All");
@@ -77,7 +102,7 @@ function ToolsPage() {
   const [active, setActive] = useState<Tool | null>(null);
 
   const filtered = useMemo(() => {
-    let list = tools.filter((t) => {
+    let list = toolList.filter((t) => {
       if (cat !== "All" && t.category !== cat) return false;
       if (pricing !== "All" && t.pricing !== pricing) return false;
       if (bestFor !== "All" && !t.bestFor.includes(bestFor)) return false;
@@ -87,7 +112,7 @@ function ToolsPage() {
     if (sort === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
     else if (sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [q, cat, pricing, bestFor, sort]);
+  }, [toolList, q, cat, pricing, bestFor, sort]);
 
   useEffect(() => setVisible(PAGE_SIZE), [q, cat, pricing, bestFor, sort]);
 
@@ -370,15 +395,8 @@ function ToolDetail({ tool, onClose }: { tool: Tool; onClose: () => void }) {
   const meta = categoryMeta[tool.category];
   const Icon = meta.icon;
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-3xl border border-border bg-background shadow-elevated sm:rounded-3xl"
-      >
-        <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
+    <Modal onClose={onClose} size="xl" ariaLabel={tool.name}>
+      <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
           {/* Pastel side panel */}
           <div className={`relative flex flex-col p-7 sm:p-8 ${meta.tint} md:rounded-l-3xl`}>
             <button
@@ -435,14 +453,17 @@ function ToolDetail({ tool, onClose }: { tool: Tool; onClose: () => void }) {
             </div>
 
             <div className="mt-7 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <a
-                href={tool.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02]"
-              >
-                Visit Tool <ExternalLink className="h-4 w-4" />
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={tool.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02]"
+                >
+                  Visit Tool <ExternalLink className="h-4 w-4" />
+                </a>
+                <SaveToolButton toolSlug={tool.slug} />
+              </div>
               {tool.affiliate && (
                 <span className="text-[11px] text-muted-foreground">
                   Affiliate link — supports TechKnowHub at no cost to you.
@@ -451,8 +472,47 @@ function ToolDetail({ tool, onClose }: { tool: Tool; onClose: () => void }) {
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
+  );
+}
+
+function SaveToolButton({ toolSlug }: { toolSlug: string }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: savedSlugs = [] } = useQuery({
+    queryKey: ["saved_tools", user?.id],
+    queryFn: () => fetchUserSavedTools(user!.id),
+    enabled: Boolean(user?.id),
+  });
+  const isSaved = savedSlugs.includes(toolSlug);
+  const mutation = useMutation({
+    mutationFn: () => toggleSavedTool(user!.id, toolSlug, isSaved),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["saved_tools", user?.id] });
+    },
+  });
+
+  return (
+    <button
+      type="button"
+      disabled={mutation.isPending}
+      onClick={() => {
+        if (!user) {
+          navigate({ to: "/login" });
+          return;
+        }
+        mutation.mutate();
+      }}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-3 text-sm font-medium transition-colors ${
+        isSaved
+          ? "border-primary/40 bg-primary/10 text-primary"
+          : "border-border bg-surface text-foreground hover:bg-accent"
+      }`}
+    >
+      <Bookmark className="h-4 w-4" />
+      {isSaved ? "Saved in Stack" : "Save to Stack"}
+    </button>
   );
 }
 

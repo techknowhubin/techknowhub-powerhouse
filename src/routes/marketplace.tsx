@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Filter, LayoutGrid, List, Search, Star, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { Modal } from "@/components/ui/modal";
 import { licenses, priceBuckets, resourceCategories, resources, type Resource } from "@/data/marketplace";
+import { addResourceToCart, fetchResources } from "@/lib/supabase/queries";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
@@ -20,6 +24,11 @@ export const Route = createFileRoute("/marketplace")({
 type ViewMode = "card" | "table";
 
 function MarketplacePage() {
+  const { data: resourceList = resources } = useQuery({
+    queryKey: ["resources"],
+    queryFn: fetchResources,
+    initialData: resources,
+  });
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("All");
   const [lic, setLic] = useState<string>("All");
@@ -28,8 +37,17 @@ function MarketplacePage() {
   const [view, setView] = useState<ViewMode>("card");
   const [active, setActive] = useState<Resource | null>(null);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search).get("price");
+      if (p && (priceBuckets as readonly string[]).includes(p)) {
+        setPrice(p);
+      }
+    }
+  }, []);
+
   const filtered = useMemo(() => {
-    let list = resources.filter((r) => {
+    let list = resourceList.filter((r) => {
       if (cat !== "All" && r.category !== cat) return false;
       if (lic !== "All" && r.license !== lic) return false;
       if (price === "Free" && r.price !== 0) return false;
@@ -44,7 +62,7 @@ function MarketplacePage() {
     else if (sort === "newest") list = [...list].sort((a, b) => (b.badge === "NEW" ? 1 : 0) - (a.badge === "NEW" ? 1 : 0));
     else list = [...list].sort((a, b) => b.downloads - a.downloads);
     return list;
-  }, [q, cat, lic, price, sort]);
+  }, [resourceList, q, cat, lic, price, sort]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -223,10 +241,34 @@ function Chip({ label, value, onChange, options }: { label: string; value: strin
 }
 
 function ResourceDetail({ resource, onClose }: { resource: Resource; onClose: () => void }) {
+  const { user, refreshCartCount } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  async function handleAction() {
+    if (!user) {
+      onClose();
+      navigate({ to: "/login" });
+      return;
+    }
+    setAdding(true);
+    try {
+      await addResourceToCart(user.id, resource.slug);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["cart", user.id] }),
+        refreshCartCount(),
+      ]);
+      setAdded(true);
+    } finally {
+      setAdding(false);
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-3xl border border-border bg-background shadow-elevated sm:rounded-3xl">
-        <div className="grid gap-0 md:grid-cols-2">
+    <Modal onClose={onClose} size="xl" ariaLabel={resource.title}>
+      <div className="grid gap-0 md:grid-cols-2">
           <div className="relative">
             <ResourceThumb r={resource} />
             <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 rounded-full bg-black/40 p-1.5 text-white backdrop-blur hover:bg-black/60"><X className="h-4 w-4" /></button>
@@ -263,13 +305,26 @@ function ResourceDetail({ resource, onClose }: { resource: Resource; onClose: ()
               <span className="font-display text-3xl font-semibold text-foreground">
                 {resource.price === 0 ? "Free" : `₹${resource.price}`}
               </span>
-              <button className="inline-flex items-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02]">
-                <Download className="h-4 w-4" /> {resource.price === 0 ? "Download" : "Add to cart"}
+              <button
+                type="button"
+                disabled={adding}
+                onClick={handleAction}
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02] disabled:opacity-60"
+              >
+                {added ? (
+                  <>
+                    <Check className="h-4 w-4" /> Added to cart
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" />{" "}
+                    {adding ? "Adding..." : resource.price === 0 ? "Add free kit" : "Add to cart"}
+                  </>
+                )}
               </button>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

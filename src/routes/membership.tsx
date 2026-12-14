@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronDown, MapPin, ShieldCheck, Sparkles, Users2, Zap } from "lucide-react";
 import { useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MemberCard } from "@/components/member-card";
+import { useAuth } from "@/lib/auth-context";
+import { requestMembershipUpgrade } from "@/lib/supabase/queries";
 
 export const Route = createFileRoute("/membership")({
   head: () => ({
@@ -80,8 +82,36 @@ const faqs = [
 ];
 
 function MembershipPage() {
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
   const [yearly, setYearly] = useState(false);
   const [open, setOpen] = useState<string | null>("q0");
+  const [upgradingTier, setUpgradingTier] = useState<string | null>(null);
+  const [upgradeNotice, setUpgradeNotice] = useState<string | null>(null);
+
+  async function handleSelectTier(tierName: "Community" | "Connect" | "Powerhouse", amount: number) {
+    if (!user) {
+      navigate({ to: "/signup" });
+      return;
+    }
+    setUpgradingTier(tierName);
+    setUpgradeNotice(null);
+    try {
+      await requestMembershipUpgrade({
+        userId: user.id,
+        requestedTier: tierName,
+        billingCycle: yearly ? "yearly" : "monthly",
+        amount,
+      });
+      setUpgradeNotice(
+        amount === 0
+          ? `Community tier is active on your account.`
+          : `Upgrade request for ${tierName} (₹${amount.toLocaleString("en-IN")}/${yearly ? "yr" : "mo"}) recorded! View status in your Dashboard.`,
+      );
+    } finally {
+      setUpgradingTier(null);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -121,7 +151,15 @@ function MembershipPage() {
             <div className="flex justify-center lg:justify-end">
               <div className="relative">
                 <div className="pointer-events-none absolute -inset-10 rounded-full bg-gradient-electric opacity-20 blur-3xl" />
-                <MemberCard tilt className="float-y" />
+                <MemberCard
+                  tilt
+                  className="float-y"
+                  name={profile?.full_name || "Aditi Rao"}
+                  role={profile?.role || "Founder · Kirana SaaS"}
+                  memberId={profile?.member_id || "TKH-TG-HYD-00127"}
+                  city={profile?.city || "Hyderabad"}
+                  tier={(profile?.tier as "Community" | "Connect" | "Powerhouse") || "Powerhouse"}
+                />
               </div>
             </div>
           </div>
@@ -148,9 +186,19 @@ function MembershipPage() {
             </div>
           </div>
 
+          {upgradeNotice && (
+            <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-primary/30 bg-primary/5 px-5 py-4 text-center text-sm text-foreground">
+              {upgradeNotice}{" "}
+              <Link to="/dashboard" className="font-semibold text-primary underline">
+                Open Dashboard
+              </Link>
+            </div>
+          )}
+
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
             {tiers.map((t) => {
               const price = yearly ? t.price.y : t.price.m;
+              const isCurrent = profile?.tier === t.name;
               return (
                 <div
                   key={t.id}
@@ -181,12 +229,15 @@ function MembershipPage() {
                       </li>
                     ))}
                   </ul>
-                  <Link
-                    to="/signup"
-                    className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ${t.highlight ? "bg-gradient-electric text-white shadow-glow-soft" : "border border-border bg-background text-foreground hover:bg-accent"}`}
+                  <button
+                    type="button"
+                    disabled={upgradingTier === t.name || isCurrent}
+                    onClick={() => handleSelectTier(t.name as "Community" | "Connect" | "Powerhouse", price)}
+                    className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold disabled:opacity-60 ${t.highlight ? "bg-gradient-electric text-white shadow-glow-soft" : "border border-border bg-background text-foreground hover:bg-accent"}`}
                   >
-                    {t.cta} <ArrowRight className="h-4 w-4" />
-                  </Link>
+                    {isCurrent ? "Current plan" : upgradingTier === t.name ? "Submitting..." : t.cta}{" "}
+                    {!isCurrent && <ArrowRight className="h-4 w-4" />}
+                  </button>
                 </div>
               );
             })}

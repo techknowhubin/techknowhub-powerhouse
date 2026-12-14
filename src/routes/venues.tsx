@@ -1,9 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, MapPin, Search, Users2, Wifi, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { Modal } from "@/components/ui/modal";
 import { presenceMembers, venueCities, venueTypes, venues, type Venue } from "@/data/venues";
+import { fetchUserVenueCheckins, fetchVenues, toggleVenueCheckin } from "@/lib/supabase/queries";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/venues")({
   head: () => ({
@@ -18,20 +22,55 @@ export const Route = createFileRoute("/venues")({
 });
 
 function VenuesPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: venueList = venues } = useQuery({
+    queryKey: ["venues"],
+    queryFn: fetchVenues,
+    initialData: venues,
+  });
+  const { data: myCheckins = [] } = useQuery({
+    queryKey: ["venue_checkins", user?.id],
+    queryFn: () => fetchUserVenueCheckins(user!.id),
+    enabled: Boolean(user?.id),
+  });
   const [q, setQ] = useState("");
   const [city, setCity] = useState("All cities");
   const [type, setType] = useState("All types");
   const [active, setActive] = useState<Venue | null>(null);
 
-  // in-memory check-in state per venue
-  const [checkedIn, setCheckedIn] = useState<Record<string, boolean>>({});
+  const checkedIn = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    myCheckins.forEach((slug) => {
+      map[slug] = true;
+    });
+    return map;
+  }, [myCheckins]);
 
-  const list = useMemo(() => venues.filter((v) => {
+  const checkinMutation = useMutation({
+    mutationFn: ({ slug, isCheckedIn }: { slug: string; isCheckedIn: boolean }) =>
+      toggleVenueCheckin(user!.id, slug, isCheckedIn),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["venue_checkins", user?.id] });
+    },
+  });
+
+  function handleToggleCheckin(slug: string) {
+    if (!user) {
+      setActive(null);
+      navigate({ to: "/login" });
+      return;
+    }
+    checkinMutation.mutate({ slug, isCheckedIn: !!checkedIn[slug] });
+  }
+
+  const list = useMemo(() => venueList.filter((v) => {
     if (city !== "All cities" && v.city !== city) return false;
     if (type !== "All types" && v.type !== type) return false;
     if (q && !`${v.name} ${v.neighborhood} ${v.city}`.toLowerCase().includes(q.toLowerCase())) return false;
     return true;
-  }), [q, city, type]);
+  }), [venueList, q, city, type]);
 
   const totalPresent = list.reduce((n, v) => n + v.present + (checkedIn[v.slug] ? 1 : 0), 0);
 
@@ -122,7 +161,7 @@ function VenuesPage() {
                       <div className="flex gap-2">
                         <button onClick={() => setActive(v)} className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-accent">Details</button>
                         <button
-                          onClick={() => setCheckedIn((s) => ({ ...s, [v.slug]: !s[v.slug] }))}
+                          onClick={() => handleToggleCheckin(v.slug)}
                           className={`rounded-full px-3 py-1.5 text-xs font-semibold ${isIn ? "border border-growth/30 bg-growth/15 text-growth" : "bg-gradient-electric text-white shadow-glow-soft"}`}
                         >
                           {isIn ? "Checked in" : "Check in"}
@@ -141,7 +180,7 @@ function VenuesPage() {
         </section>
       </main>
 
-      {active && <VenueDetail venue={active} onClose={() => setActive(null)} checkedIn={!!checkedIn[active.slug]} onToggle={() => setCheckedIn((s) => ({ ...s, [active.slug]: !s[active.slug] }))} />}
+      {active && <VenueDetail venue={active} onClose={() => setActive(null)} checkedIn={!!checkedIn[active.slug]} onToggle={() => handleToggleCheckin(active.slug)} />}
       <SiteFooter />
     </div>
   );
@@ -177,9 +216,8 @@ function PresenceCluster({ count }: { count: number }) {
 function VenueDetail({ venue, onClose, checkedIn, onToggle }: { venue: Venue; onClose: () => void; checkedIn: boolean; onToggle: () => void }) {
   const here = presenceMembers.filter((m) => m.venue === venue.slug);
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-border bg-background shadow-elevated sm:rounded-3xl">
-        <div className={`relative aspect-[21/9] w-full bg-gradient-to-br ${venue.image}`}>
+    <Modal onClose={onClose} size="xl" className="max-w-3xl" ariaLabel={venue.name}>
+      <div className={`relative aspect-[21/9] w-full bg-gradient-to-br ${venue.image}`}>
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0)", backgroundSize: "18px 18px" }} />
           <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 rounded-full bg-black/40 p-1.5 text-white backdrop-blur hover:bg-black/60"><X className="h-4 w-4" /></button>
           <div className="absolute bottom-4 left-6 text-white">
@@ -237,7 +275,6 @@ function VenueDetail({ venue, onClose, checkedIn, onToggle }: { venue: Venue; on
             <Link to="/membership" className="mt-2 block text-center text-xs text-muted-foreground hover:text-foreground">Not a member? See plans →</Link>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

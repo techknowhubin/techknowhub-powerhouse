@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Building2,
@@ -26,6 +27,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { Modal } from "@/components/ui/modal";
 import {
   serviceCategories,
   serviceProviders,
@@ -34,6 +36,8 @@ import {
   type Service,
   type ServiceCategory,
 } from "@/data/services";
+import { createServiceRequest, fetchServices } from "@/lib/supabase/queries";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/services")({
   head: () => ({
@@ -81,6 +85,11 @@ const workflow = [
 const PAGE_SIZE = 12;
 
 function ServicesPage() {
+  const { data: serviceList = services } = useQuery({
+    queryKey: ["services"],
+    queryFn: fetchServices,
+    initialData: services,
+  });
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("All");
   const [provider, setProvider] = useState<string>("All");
@@ -90,8 +99,17 @@ function ServicesPage() {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [active, setActive] = useState<Service | null>(null);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const t = new URLSearchParams(window.location.search).get("tier");
+      if (t && (serviceTiers as readonly string[]).includes(t)) {
+        setTier(t);
+      }
+    }
+  }, []);
+
   const filtered = useMemo(() => {
-    let list = services.filter((s) => {
+    let list = serviceList.filter((s) => {
       if (cat !== "All" && s.category !== cat) return false;
       if (provider !== "All" && s.provider !== provider) return false;
       if (tier !== "All" && s.tier !== tier) return false;
@@ -102,7 +120,7 @@ function ServicesPage() {
     else if (sort === "priceDesc") list = [...list].sort((a, b) => b.price - a.price);
     else list = [...list].sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
     return list;
-  }, [q, cat, provider, tier, sort]);
+  }, [serviceList, q, cat, provider, tier, sort]);
 
   useEffect(() => setVisible(PAGE_SIZE), [q, cat, provider, tier, sort]);
 
@@ -501,15 +519,8 @@ function ServiceDetail({ service, onClose }: { service: Service; onClose: () => 
   const [sent, setSent] = useState(false);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-3xl border border-border bg-background shadow-elevated sm:rounded-3xl"
-      >
-        <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
+    <Modal onClose={onClose} size="xl" ariaLabel={service.name}>
+      <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
           <div className={`relative flex flex-col p-7 sm:p-8 ${meta.tint} md:rounded-l-3xl`}>
             <button
               onClick={onClose}
@@ -569,51 +580,89 @@ function ServiceDetail({ service, onClose }: { service: Service; onClose: () => 
 
             {/* Enquiry form */}
             <div className="mt-7 border-t border-border pt-6">
-              {sent ? (
-                <div className="flex items-center gap-3 rounded-2xl bg-growth/15 p-4 text-sm text-foreground">
-                  <Check className="h-5 w-5 shrink-0 text-growth" strokeWidth={3} />
-                  Enquiry received — our team will reach out within one working day.
-                </div>
-              ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setSent(true);
-                  }}
-                  className="space-y-3"
-                >
-                  <div className="label-mono text-muted-foreground">Enquire about this service</div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                      required
-                      placeholder="Your name"
-                      className="rounded-full border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                    />
-                    <input
-                      required
-                      type="email"
-                      placeholder="Email"
-                      className="rounded-full border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                    />
-                  </div>
-                  <textarea
-                    rows={3}
-                    placeholder="Tell us a little about your requirement..."
-                    className="w-full rounded-2xl border border-border bg-surface px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02]"
-                  >
-                    Send enquiry <ArrowRight className="h-4 w-4" />
-                  </button>
-                </form>
-              )}
+              <ServiceEnquiryForm service={service} />
             </div>
           </div>
         </div>
+    </Modal>
+  );
+}
+
+function ServiceEnquiryForm({ service }: { service: Service }) {
+  const { user, profile } = useAuth();
+  const [name, setName] = useState(profile?.full_name ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (sent) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl bg-growth/15 p-4 text-sm text-foreground">
+        <Check className="h-5 w-5 shrink-0 text-growth" strokeWidth={3} />
+        Enquiry received — our team will reach out within one working day.
       </div>
-    </div>
+    );
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await createServiceRequest({
+        userId: user?.id ?? null,
+        serviceSlug: service.slug,
+        serviceName: service.name,
+        name: name || profile?.full_name || "Founder",
+        email: email || user?.email || "",
+        notes,
+      });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit enquiry.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="label-mono text-muted-foreground">Enquire about this service</div>
+      {error && <div className="text-xs text-destructive">{error}</div>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your name"
+          className="rounded-full border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+        />
+        <input
+          required
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email"
+          className="rounded-full border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+      <textarea
+        rows={3}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder="Tell us a little about your requirement..."
+        className="w-full rounded-2xl border border-border bg-surface px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+      />
+      <button
+        type="submit"
+        disabled={submitting}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02] disabled:opacity-60"
+      >
+        {submitting ? "Sending..." : "Send enquiry"} <ArrowRight className="h-4 w-4" />
+      </button>
+    </form>
   );
 }
 

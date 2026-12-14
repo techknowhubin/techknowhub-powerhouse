@@ -1,9 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { MessageSquare, Search, UserPlus, Users2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare, Search, UserPlus, Users2, X } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { memberCities, memberOpenTo, memberTiers, members } from "@/data/members";
+import { Modal } from "@/components/ui/modal";
+import { memberCities, memberOpenTo, memberTiers, members, type Member } from "@/data/members";
+import { createIntroRequest, fetchDirectoryMembers } from "@/lib/supabase/queries";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/members")({
   head: () => ({
@@ -18,20 +22,55 @@ export const Route = createFileRoute("/members")({
 });
 
 function MembersPage() {
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: memberList = members } = useQuery({
+    queryKey: ["directory_members"],
+    queryFn: fetchDirectoryMembers,
+    initialData: members,
+  });
   const [q, setQ] = useState("");
   const [city, setCity] = useState("All cities");
   const [tier, setTier] = useState("All tiers");
   const [open, setOpen] = useState("All");
   const [onlineOnly, setOnlineOnly] = useState(false);
+  const [connectTarget, setConnectTarget] = useState<{ member: Member; type: "intro" | "mentor" | "investor" | "cofounder" } | null>(null);
+  const [connectMsg, setConnectMsg] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sentNotice, setSentNotice] = useState<string | null>(null);
 
-  const list = useMemo(() => members.filter((m) => {
+  async function handleConnectSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!user || !connectTarget) return;
+    setSending(true);
+    try {
+      await createIntroRequest({
+        senderId: user.id,
+        senderName: profile?.full_name || user.email?.split("@")[0] || "Member",
+        senderMemberId: profile?.member_id || "TKH-MEMBER",
+        recipientMemberId: connectTarget.member.memberId,
+        recipientName: connectTarget.member.name,
+        requestType: connectTarget.type,
+        message: connectMsg,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["intro_requests", user.id] });
+      setSentNotice(`Connection request sent to ${connectTarget.member.name}.`);
+      setConnectTarget(null);
+      setConnectMsg("");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const list = useMemo(() => memberList.filter((m) => {
     if (city !== "All cities" && m.city !== city) return false;
     if (tier !== "All tiers" && m.tier !== tier) return false;
     if (open !== "All" && !m.openTo.includes(open)) return false;
     if (onlineOnly && !m.online) return false;
     if (q && !`${m.name} ${m.role} ${m.skills.join(" ")} ${m.city}`.toLowerCase().includes(q.toLowerCase())) return false;
     return true;
-  }), [q, city, tier, open, onlineOnly]);
+  }), [memberList, q, city, tier, open, onlineOnly]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -108,10 +147,39 @@ function MembersPage() {
                 <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
                   <span>{m.city}</span>
                   <div className="flex gap-1.5">
-                    <button className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 font-semibold hover:bg-accent">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          navigate({ to: "/login" });
+                          return;
+                        }
+                        setSentNotice(null);
+                        setConnectTarget({ member: m, type: "intro" });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 font-semibold hover:bg-accent"
+                    >
                       <MessageSquare className="h-3.5 w-3.5" /> Message
                     </button>
-                    <button className="inline-flex items-center gap-1 rounded-full bg-gradient-electric px-3 py-1.5 font-semibold text-white shadow-glow-soft">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          navigate({ to: "/login" });
+                          return;
+                        }
+                        setSentNotice(null);
+                        const defaultType = m.openTo.includes("Investing")
+                          ? "investor"
+                          : m.openTo.includes("Mentoring")
+                            ? "mentor"
+                            : m.openTo.includes("Co-founder")
+                              ? "cofounder"
+                              : "intro";
+                        setConnectTarget({ member: m, type: defaultType });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-gradient-electric px-3 py-1.5 font-semibold text-white shadow-glow-soft"
+                    >
                       <UserPlus className="h-3.5 w-3.5" /> Connect
                     </button>
                   </div>
@@ -120,10 +188,78 @@ function MembersPage() {
             ))}
           </div>
 
+          {sentNotice && (
+            <div className="mt-6 rounded-2xl border border-growth/30 bg-growth/10 px-4 py-3 text-sm text-growth">
+              {sentNotice}
+            </div>
+          )}
+
           {list.length === 0 && (
             <div className="rounded-2xl border border-dashed border-border bg-surface p-16 text-center text-muted-foreground">No members match your filters.</div>
           )}
         </section>
+
+        {connectTarget && (
+          <Modal onClose={() => setConnectTarget(null)} size="md" className="p-6" ariaLabel="Connect with member">
+            <form onSubmit={handleConnectSubmit}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="label-mono text-primary">Connect</span>
+                  <h3 className="mt-1 font-display text-xl font-semibold">
+                    Reach out to {connectTarget.member.name}
+                  </h3>
+                </div>
+                <button type="button" onClick={() => setConnectTarget(null)} className="rounded-full p-1 text-muted-foreground hover:bg-accent">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {connectTarget.member.role} · {connectTarget.member.memberId}
+              </p>
+
+              <div className="mt-4 space-y-3">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-muted-foreground">Connection type</span>
+                  <select
+                    value={connectTarget.type}
+                    onChange={(e) =>
+                      setConnectTarget({
+                        ...connectTarget,
+                        type: e.target.value as typeof connectTarget.type,
+                      })
+                    }
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm"
+                  >
+                    <option value="intro">General intro</option>
+                    <option value="cofounder">Co-founder</option>
+                    <option value="investor">Investor pitch / discussion</option>
+                    <option value="mentor">Mentorship</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-muted-foreground">Message</span>
+                  <textarea
+                    required
+                    rows={3}
+                    value={connectMsg}
+                    onChange={(e) => setConnectMsg(e.target.value)}
+                    placeholder={`Hi ${connectTarget.member.name}, I'd love to connect about...`}
+                    className="w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+                  />
+                </label>
+              </div>
+
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setConnectTarget(null)} className="rounded-full border border-border px-4 py-2 text-sm font-medium">
+                  Cancel
+                </button>
+                <button type="submit" disabled={sending} className="rounded-full bg-gradient-electric px-5 py-2 text-sm font-semibold text-white shadow-glow-soft disabled:opacity-60">
+                  {sending ? "Sending..." : "Send request"}
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
 
         <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-border bg-surface p-8 text-center sm:p-12">
