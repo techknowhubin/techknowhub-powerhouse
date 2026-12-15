@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/components/theme-provider";
 import {
   fetchCartItems,
+  fetchMyEntitlements,
   fetchUserOrders,
   placeOrderFromCart,
   removeCartItem,
@@ -47,6 +48,12 @@ function CartPage() {
     enabled: Boolean(user?.id),
   });
 
+  const { data: entitlementsData } = useQuery({
+    queryKey: ["my_entitlements", user?.id],
+    queryFn: fetchMyEntitlements,
+    enabled: Boolean(user?.id),
+  });
+
   const qtyMutation = useMutation({
     mutationFn: ({ id, quantity }: { id: string; quantity: number }) =>
       updateCartItemQuantity(id, quantity),
@@ -76,7 +83,9 @@ function CartPage() {
     },
   });
 
-  const total = items.reduce((sum, item) => sum + item.resource.price * item.quantity, 0);
+  const rawTotal = items.reduce((sum, item) => sum + item.resource.price * item.quantity, 0);
+  const discountPct = entitlementsData?.entitlements?.marketplace_discount_pct ?? 0;
+  const total = Math.max(0, Math.round((rawTotal * (100 - discountPct)) / 100));
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -210,8 +219,14 @@ function CartPage() {
                   <h2 className="font-display text-lg font-semibold">Order Summary</h2>
                   <div className="mt-4 flex items-center justify-between border-b border-border pb-4 text-sm">
                     <span className="text-muted-foreground">Items ({items.length})</span>
-                    <span className="font-semibold">₹{total}</span>
+                    <span className="font-semibold">₹{rawTotal}</span>
                   </div>
+                  {discountPct > 0 && (
+                    <div className="mt-3 flex items-center justify-between text-xs text-growth">
+                      <span>{entitlementsData?.tier} Tier Benefit ({discountPct}% off)</span>
+                      <span className="font-semibold">-₹{rawTotal - total}</span>
+                    </div>
+                  )}
                   <div className="mt-4 flex items-center justify-between text-base font-semibold">
                     <span>Total</span>
                     <span>₹{total}</span>

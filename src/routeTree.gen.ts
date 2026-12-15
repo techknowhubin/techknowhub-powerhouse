@@ -21,6 +21,7 @@ import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MembersRouteImport } from './routes/members'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as NetworkRouteImport } from './routes/network'
+import { Route as PartnerRouteImport } from './routes/partner'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SignupRouteImport } from './routes/signup'
@@ -88,6 +89,11 @@ const NetworkRoute = NetworkRouteImport.update({
   path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartnerRoute = PartnerRouteImport.update({
+  id: '/partner',
+  path: '/partner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/members': typeof MembersRoute
   '/membership': typeof MembershipRoute
   '/network': typeof NetworkRoute
+  '/partner': typeof PartnerRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/members': typeof MembersRoute
   '/membership': typeof MembershipRoute
   '/network': typeof NetworkRoute
+  '/partner': typeof PartnerRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/members': typeof MembersRoute
   '/membership': typeof MembershipRoute
   '/network': typeof NetworkRoute
+  '/partner': typeof PartnerRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/membership'
     | '/network'
+    | '/partner'
     | '/reset-password'
     | '/services'
     | '/signup'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/membership'
     | '/network'
+    | '/partner'
     | '/reset-password'
     | '/services'
     | '/signup'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/membership'
     | '/network'
+    | '/partner'
     | '/reset-password'
     | '/services'
     | '/signup'
@@ -256,6 +268,7 @@ export interface RootRouteChildren {
   MembersRoute: typeof MembersRoute
   MembershipRoute: typeof MembershipRoute
   NetworkRoute: typeof NetworkRoute
+  PartnerRoute: typeof PartnerRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ServicesRoute: typeof ServicesRoute
   SignupRoute: typeof SignupRoute
@@ -350,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/partner': {
+      id: '/partner'
+      path: '/partner'
+      fullPath: '/partner'
+      preLoaderRoute: typeof PartnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -408,6 +428,7 @@ const rootRouteChildren: RootRouteChildren = {
   MembersRoute: MembersRoute,
   MembershipRoute: MembershipRoute,
   NetworkRoute: NetworkRoute,
+  PartnerRoute: PartnerRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ServicesRoute: ServicesRoute,
   SignupRoute: SignupRoute,

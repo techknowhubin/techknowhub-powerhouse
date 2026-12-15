@@ -868,3 +868,113 @@ export async function fetchAuditLogAdmin() {
 }
 
 
+export type EntitlementsPayload = {
+  tier: "Community" | "Connect" | "Powerhouse";
+  entitlements: {
+    marketplace_discount_pct?: number;
+    can_post_ideas?: boolean;
+    can_request_intros?: boolean;
+    can_checkin?: boolean;
+    consultation_calls_per_month?: number;
+  };
+};
+
+export async function fetchMyEntitlements(): Promise<EntitlementsPayload> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("get_my_entitlements");
+  if (error || !data || typeof data !== "object") {
+    return {
+      tier: "Community",
+      entitlements: {
+        marketplace_discount_pct: 0,
+        can_post_ideas: false,
+        can_request_intros: false,
+        can_checkin: false,
+        consultation_calls_per_month: 0,
+      },
+    };
+  }
+  return data as EntitlementsPayload;
+}
+
+export async function fetchMyPartnerRecord(userId: string) {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("partner_users")
+    .select("partner_id, role, partners(*)")
+    .eq("user_id", userId)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data;
+}
+
+export async function fetchPartnerServiceRequests(partnerId: string) {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("service_requests")
+    .select("*")
+    .eq("partner_id", partnerId)
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data;
+}
+
+export async function partnerUpdateServiceRequest(payload: {
+  requestId: string;
+  status: "quoted" | "in_progress" | "in_review" | "delivered";
+  quotedAmount?: number | null;
+  note?: string;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.rpc("partner_update_service_request", {
+    p_request_id: payload.requestId,
+    p_status: payload.status,
+    p_quoted_amount: payload.quotedAmount ?? undefined,
+    p_note: payload.note ?? "",
+  });
+  if (error) throw error;
+}
+
+export async function founderRespondServiceRequest(payload: {
+  requestId: string;
+  action: "accept_quote" | "approve_delivery" | "request_revision";
+  note?: string;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.rpc("founder_respond_service_request", {
+    p_request_id: payload.requestId,
+    p_action: payload.action,
+    p_note: payload.note ?? "",
+  });
+  if (error) throw error;
+}
+
+export async function fetchServiceMessages(serviceRequestId: string) {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("service_messages")
+    .select("*")
+    .eq("service_request_id", serviceRequestId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data;
+}
+
+export async function sendServiceMessage(payload: {
+  serviceRequestId: string;
+  senderId: string;
+  senderRole: "founder" | "partner" | "admin";
+  senderName: string;
+  body: string;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("service_messages").insert({
+    service_request_id: payload.serviceRequestId,
+    sender_id: payload.senderId,
+    sender_role: payload.senderRole,
+    sender_name: payload.senderName,
+    body: payload.body.trim(),
+  });
+  if (error) throw error;
+}

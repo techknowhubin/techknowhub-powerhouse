@@ -20,6 +20,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MemberCard } from "@/components/member-card";
+import { ServiceThread } from "@/components/service-thread";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -36,6 +37,7 @@ import {
   fetchUserServiceRequests,
   fetchUserVenueCheckins,
   fetchVenues,
+  founderRespondServiceRequest,
   submitMembershipPaymentRef,
   submitOrderPaymentRef,
   toggleSavedTool,
@@ -724,6 +726,59 @@ function DashboardPage() {
                           <StatusPill status={sr.status} />
                         </div>
                         {sr.notes && <p className="mt-2 text-xs text-muted-foreground">{sr.notes}</p>}
+                        {sr.status === "quoted" && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await founderRespondServiceRequest({
+                                  requestId: sr.id,
+                                  action: "accept_quote",
+                                });
+                                await queryClient.invalidateQueries({
+                                  queryKey: ["service_requests", user?.id],
+                                });
+                              }}
+                              className="rounded-full bg-gradient-electric px-3.5 py-1.5 text-xs font-semibold text-white shadow-glow-soft"
+                            >
+                              Accept Quote (Direct Partner Invoice)
+                            </button>
+                          </div>
+                        )}
+                        {(sr.status === "in_review" || sr.status === "delivered") && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await founderRespondServiceRequest({
+                                  requestId: sr.id,
+                                  action: "approve_delivery",
+                                });
+                                await queryClient.invalidateQueries({
+                                  queryKey: ["service_requests", user?.id],
+                                });
+                              }}
+                              className="rounded-full bg-growth px-3.5 py-1.5 text-xs font-semibold text-growth-foreground"
+                            >
+                              Approve Delivery
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await founderRespondServiceRequest({
+                                  requestId: sr.id,
+                                  action: "request_revision",
+                                });
+                                await queryClient.invalidateQueries({
+                                  queryKey: ["service_requests", user?.id],
+                                });
+                              }}
+                              className="rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold hover:bg-accent"
+                            >
+                              Request Revision
+                            </button>
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
@@ -731,9 +786,21 @@ function DashboardPage() {
                           }
                           className="mt-3 text-xs font-semibold text-primary hover:underline"
                         >
-                          {expandedServiceId === sr.id ? "Hide timeline" : "View timeline"}
+                          {expandedServiceId === sr.id ? "Hide timeline & messages" : "View timeline & messages"}
                         </button>
-                        {expandedServiceId === sr.id && <ServiceTimeline serviceRequestId={sr.id} />}
+                        {expandedServiceId === sr.id && (
+                          <>
+                            <ServiceTimeline serviceRequestId={sr.id} />
+                            {user && (
+                              <ServiceThread
+                                serviceRequestId={sr.id}
+                                userId={user.id}
+                                senderRole="founder"
+                                senderName={profile?.full_name || sr.name || "Founder"}
+                              />
+                            )}
+                          </>
+                        )}
                       </div>
                     ))
                   )}
