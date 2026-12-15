@@ -76,6 +76,56 @@ const DOCS: Record<string, { title: string; updated: string; sections: { heading
       },
     ],
   },
+  refunds: {
+    title: "Refund & Cancellation Policy",
+    updated: "December 2026",
+    sections: [
+      {
+        heading: "1. Digital Marketplace Resources",
+        body: "Due to the instant, downloadable nature of digital templates, Notion systems, and financial models, purchases are generally non-refundable once fulfilled. Duplicate payments or corrupted files are eligible for a full refund within 7 days.",
+      },
+      {
+        heading: "2. Membership Plans (Connect & Powerhouse)",
+        body: "You may cancel your membership at any time from your Dashboard; access remains active until the end of your current billing period. Refunds for accidental renewals can be requested within 48 hours via hello@techknowhub.in.",
+      },
+      {
+        heading: "3. Eco Solutions Services",
+        body: "Service engagements cancelled prior to partner kickoff are eligible for a full refund minus any third-party government/filing fees already incurred.",
+      },
+    ],
+  },
+  gst: {
+    title: "GST & Invoicing Policy",
+    updated: "December 2026",
+    sections: [
+      {
+        heading: "1. Pricing & Tax Invoices",
+        body: "All prices listed in INR (₹) are clearly itemized on your order or service quote. Tax invoices are issued for all fulfilled orders, memberships, and Eco Solutions engagements.",
+      },
+      {
+        heading: "2. Business GST Input Credit",
+        body: "If you require a B2B GST invoice with your company GSTIN, share your GSTIN and billing address in your service request notes or via hello@techknowhub.in prior to invoice generation.",
+      },
+    ],
+  },
+  dpdp: {
+    title: "DPDP Act Data Protection & Grievance Notice",
+    updated: "December 2026",
+    sections: [
+      {
+        heading: "1. Purpose & Consent (DPDP Act, 2023)",
+        body: "TechKnowHub collects only the personal data necessary to issue your Member ID, facilitate requested intros, fulfill marketplace orders, and coordinate Eco Solutions services.",
+      },
+      {
+        heading: "2. Access, Correction & Deletion",
+        body: "You may update your profile details anytime in your Dashboard or request account and data deletion by writing to our Grievance Officer at hello@techknowhub.in.",
+      },
+      {
+        heading: "3. Jurisdiction & Grievance Contact",
+        body: "TechKnowHub (Bengaluru, Karnataka). For privacy or data-protection grievances, email hello@techknowhub.in; we acknowledge requests within 24 hours.",
+      },
+    ],
+  },
 };
 
 export const Route = createFileRoute("/legal/$doc")({

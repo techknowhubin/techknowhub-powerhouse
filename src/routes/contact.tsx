@@ -10,7 +10,7 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       { title: "Contact — TechKnowHub" },
-      { name: "description", content: "Get in touch with the TechKnowHub team in Hyderabad." },
+      { name: "description", content: "Get in touch with the TechKnowHub team in Bengaluru." },
     ],
   }),
   component: ContactPage,
@@ -22,7 +22,7 @@ function ContactPage() {
   const { user, profile } = useAuth();
   const [name, setName] = useState(profile?.full_name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
-  const [city, setCity] = useState(profile?.city ?? "Hyderabad");
+  const [city, setCity] = useState(profile?.city ?? "Bengaluru");
   const [topic, setTopic] = useState<string>("General");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -72,7 +72,7 @@ function ContactPage() {
               </div>
               <div className="flex items-center gap-3">
                 <MapPin className="h-4 w-4 text-primary" />
-                <span>HITEC City, Hyderabad · Telangana</span>
+                <span>Koramangala, Bengaluru · Karnataka</span>
               </div>
             </div>
           </div>

@@ -5,11 +5,13 @@ import { useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { useAuth } from "@/lib/auth-context";
+import { useTheme } from "@/components/theme-provider";
 import {
   fetchCartItems,
   fetchUserOrders,
   placeOrderFromCart,
   removeCartItem,
+  submitOrderPaymentRef,
   updateCartItemQuantity,
 } from "@/lib/supabase/queries";
 
@@ -20,8 +22,18 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { user, loading: authLoading, refreshCartCount } = useAuth();
+  const { settings } = useTheme();
   const queryClient = useQueryClient();
   const [orderPlacedId, setOrderPlacedId] = useState<string | null>(null);
+  const [utrDrafts, setUtrDrafts] = useState<Record<string, string>>({});
+
+  const utrMutation = useMutation({
+    mutationFn: ({ orderId, ref }: { orderId: string; ref: string }) =>
+      submitOrderPaymentRef(orderId, ref),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["orders", user?.id] });
+    },
+  });
 
   const { data: items = [], isLoading: cartLoading } = useQuery({
     queryKey: ["cart", user?.id],
@@ -242,6 +254,62 @@ function CartPage() {
                           </li>
                         ))}
                       </ul>
+
+                      {order.status === "pending" && order.total_amount > 0 && (
+                        <div className="mt-4 rounded-xl border border-border bg-background p-4 text-xs">
+                          <p className="text-muted-foreground">{settings.payment_instructions}</p>
+                          {settings.upi_id && (
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
+                              <span>
+                                UPI ID: <strong className="font-mono text-foreground">{settings.upi_id}</strong>
+                              </span>
+                              <a
+                                href={`upi://pay?pa=${encodeURIComponent(settings.upi_id)}&pn=${encodeURIComponent(settings.upi_payee_name)}&am=${order.total_amount}&cu=INR&tn=${encodeURIComponent(`TKH-${order.id.slice(0, 8)}`)}`}
+                                className="rounded-full bg-gradient-electric px-3 py-1 font-semibold text-white"
+                              >
+                                Pay ₹{order.total_amount} via UPI
+                              </a>
+                            </div>
+                          )}
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const ref = utrDrafts[order.id] ?? order.payment_reference ?? "";
+                              if (ref.trim()) utrMutation.mutate({ orderId: order.id, ref });
+                            }}
+                            className="mt-3 flex gap-2"
+                          >
+                            <input
+                              value={utrDrafts[order.id] ?? order.payment_reference ?? ""}
+                              onChange={(e) =>
+                                setUtrDrafts((d) => ({ ...d, [order.id]: e.target.value }))
+                              }
+                              placeholder="Enter UPI UTR / transaction reference"
+                              className="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs outline-none focus:border-primary"
+                            />
+                            <button
+                              type="submit"
+                              disabled={utrMutation.isPending}
+                              className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-semibold text-background"
+                            >
+                              {order.payment_reference ? "Update UTR" : "Submit UTR"}
+                            </button>
+                          </form>
+                        </div>
+                      )}
+
+                      {order.invoice_url && (
+                        <div className="mt-3">
+                          <a
+                            href={order.invoice_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-primary hover:underline"
+                          >
+                            View Invoice →
+                          </a>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -156,8 +156,8 @@ function MembershipPage() {
                   className="float-y"
                   name={profile?.full_name || "Aditi Rao"}
                   role={profile?.role || "Founder · Kirana SaaS"}
-                  memberId={profile?.member_id || "TKH-TG-HYD-00127"}
-                  city={profile?.city || "Hyderabad"}
+                  memberId={profile?.member_id || "TKH-KA-BLR-00127"}
+                  city={profile?.city || "Bengaluru"}
                   tier={(profile?.tier as "Community" | "Connect" | "Powerhouse") || "Powerhouse"}
                 />
               </div>

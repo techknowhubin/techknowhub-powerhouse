@@ -56,8 +56,11 @@ const groups: {
     links: [
       { to: "/legal/$doc", params: { doc: "terms" }, label: "Terms" },
       { to: "/legal/$doc", params: { doc: "privacy" }, label: "Privacy" },
+      { to: "/legal/$doc", params: { doc: "refunds" }, label: "Refunds" },
+      { to: "/legal/$doc", params: { doc: "gst" }, label: "GST & Invoicing" },
+      { to: "/legal/$doc", params: { doc: "dpdp" }, label: "DPDP Notice" },
       { to: "/legal/$doc", params: { doc: "license" }, label: "License" },
-      { to: "/legal/$doc", params: { doc: "guidelines" }, label: "Network guidelines" },
+      { to: "/legal/$doc", params: { doc: "guidelines" }, label: "Guidelines" },
     ],
   },
 ];

@@ -16,12 +16,12 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-const CITIES = ["Hyderabad", "Bangalore", "Vijayawada", "Visakhapatnam", "Chennai", "Mumbai"] as const;
+const CITIES = ["Bengaluru", "Hyderabad", "Vijayawada", "Visakhapatnam", "Chennai", "Mumbai"] as const;
 
 function SignupPage() {
   const { user, profile } = useAuth();
   const [fullName, setFullName] = useState("");
-  const [city, setCity] = useState<string>("Hyderabad");
+  const [city, setCity] = useState<string>("Bengaluru");
   const [role, setRole] = useState("Founder");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,7 +78,7 @@ function SignupPage() {
             Get your Member ID.
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Receive a unique Member ID (e.g. <span className="font-mono text-foreground">TKH-TG-HYD-01001</span>) and unlock cart, orders, and community features.
+            Receive a unique Member ID (e.g. <span className="font-mono text-foreground">TKH-KA-BLR-01001</span>) and unlock cart, orders, and community features.
           </p>
 
           {user && profile ? (

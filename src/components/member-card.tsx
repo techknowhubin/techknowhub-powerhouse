@@ -13,8 +13,8 @@ type Props = {
 export function MemberCard({
   name = "Aditi Rao",
   role = "Founder",
-  city = "Hyderabad",
-  memberId = "TKH-TG-HYD-00127",
+  city = "Bengaluru",
+  memberId = "TKH-KA-BLR-00127",
   tier = "Connect",
   className = "",
   tilt = false,

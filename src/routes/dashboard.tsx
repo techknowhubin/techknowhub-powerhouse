@@ -20,11 +20,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MemberCard } from "@/components/member-card";
+import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/lib/auth-context";
 import {
   adminUpdateStatus,
   fetchAdminOverview,
   fetchIdeas,
+  fetchServiceEvents,
   fetchTools,
   fetchUserContactSubmissions,
   fetchUserIntroRequests,
@@ -34,6 +36,8 @@ import {
   fetchUserServiceRequests,
   fetchUserVenueCheckins,
   fetchVenues,
+  submitMembershipPaymentRef,
+  submitOrderPaymentRef,
   toggleSavedTool,
   toggleVenueCheckin,
   updateIntroRequestStatus,
@@ -56,14 +60,31 @@ const OPEN_TO_OPTIONS = ["Co-founder", "Investing", "Mentoring", "Hiring", "Open
 
 function DashboardPage() {
   const { user, profile, loading, refreshProfile } = useAuth();
+  const { settings } = useTheme();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabKey>("overview");
   const isAdmin = user?.app_metadata?.role === "admin";
+  const [utrDrafts, setUtrDrafts] = useState<Record<string, string>>({});
+  const [expandedServiceId, setExpandedServiceId] = useState<string | null>(null);
+
+  const orderUtrMutation = useMutation({
+    mutationFn: ({ id, ref }: { id: string; ref: string }) => submitOrderPaymentRef(id, ref),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["orders", user?.id] });
+    },
+  });
+
+  const membershipUtrMutation = useMutation({
+    mutationFn: ({ id, ref }: { id: string; ref: string }) => submitMembershipPaymentRef(id, ref),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["membership_requests", user?.id] });
+    },
+  });
 
   // Profile form state
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState("");
-  const [city, setCity] = useState("Hyderabad");
+  const [city, setCity] = useState("Bengaluru");
   const [bio, setBio] = useState("");
   const [skillsText, setSkillsText] = useState("");
   const [openTo, setOpenTo] = useState<string[]>([]);
@@ -332,8 +353,8 @@ function DashboardPage() {
                   <MemberCard
                     name={profile?.full_name || "TechKnowHub Member"}
                     role={profile?.role || "Founder"}
-                    memberId={profile?.member_id || "TKH-IN-00000"}
-                    city={profile?.city || "Hyderabad"}
+                    memberId={profile?.member_id || "TKH-KA-BLR-00000"}
+                    city={profile?.city || "Bengaluru"}
                     tier={(profile?.tier as "Community" | "Connect" | "Powerhouse") || "Community"}
                   />
                   <Link
@@ -385,7 +406,7 @@ function DashboardPage() {
                         onChange={(e) => setCity(e.target.value)}
                         className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                       >
-                        {["Hyderabad", "Bangalore", "Vijayawada", "Visakhapatnam", "Chennai", "Mumbai"].map((c) => (
+                        {["Bengaluru", "Hyderabad", "Vijayawada", "Visakhapatnam", "Chennai", "Mumbai"].map((c) => (
                           <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
@@ -562,7 +583,7 @@ function DashboardPage() {
                     <EmptyBox text="No marketplace orders yet." />
                   ) : (
                     orders.map((order) => (
-                      <div key={order.id} className="rounded-2xl border border-border bg-surface p-5 text-sm">
+                      <div key={order.id} className="space-y-3 rounded-2xl border border-border bg-surface p-5 text-sm">
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-xs text-muted-foreground">{order.id}</span>
                           <div className="flex items-center gap-2">
@@ -570,13 +591,51 @@ function DashboardPage() {
                             <span className="font-display font-semibold">₹{order.total_amount}</span>
                           </div>
                         </div>
-                        <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+                        <ul className="space-y-1 text-xs text-muted-foreground">
                           {order.order_items.map((oi) => (
                             <li key={oi.id}>
                               {oi.title} × {oi.quantity} — ₹{oi.unit_price * oi.quantity}
                             </li>
                           ))}
                         </ul>
+                        {order.status === "pending" && order.total_amount > 0 && (
+                          <div className="rounded-xl border border-border bg-background p-3 text-xs">
+                            {settings.upi_id && (
+                              <div className="mb-2 flex flex-wrap items-center gap-2">
+                                <span>UPI: <strong className="font-mono">{settings.upi_id}</strong></span>
+                                <a
+                                  href={`upi://pay?pa=${encodeURIComponent(settings.upi_id)}&pn=${encodeURIComponent(settings.upi_payee_name)}&am=${order.total_amount}&cu=INR&tn=${encodeURIComponent(`TKH-${order.id.slice(0, 8)}`)}`}
+                                  className="rounded-full bg-gradient-electric px-2.5 py-0.5 font-semibold text-white"
+                                >
+                                  Pay via UPI
+                                </a>
+                              </div>
+                            )}
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const ref = utrDrafts[order.id] ?? order.payment_reference ?? "";
+                                if (ref.trim()) orderUtrMutation.mutate({ id: order.id, ref });
+                              }}
+                              className="flex gap-2"
+                            >
+                              <input
+                                value={utrDrafts[order.id] ?? order.payment_reference ?? ""}
+                                onChange={(e) => setUtrDrafts((d) => ({ ...d, [order.id]: e.target.value }))}
+                                placeholder="Enter UPI UTR / reference"
+                                className="flex-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs"
+                              />
+                              <button type="submit" className="rounded-lg bg-foreground px-3 py-1 text-xs font-semibold text-background">
+                                {order.payment_reference ? "Update" : "Submit UTR"}
+                              </button>
+                            </form>
+                          </div>
+                        )}
+                        {order.invoice_url && (
+                          <a href={order.invoice_url} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-primary hover:underline">
+                            View Invoice →
+                          </a>
+                        )}
                       </div>
                     ))
                   )}
@@ -588,14 +647,54 @@ function DashboardPage() {
                     <EmptyBox text="No tier upgrade requests submitted." />
                   ) : (
                     membershipReqs.map((mr) => (
-                      <div key={mr.id} className="flex items-center justify-between rounded-2xl border border-border bg-surface p-5 text-sm">
-                        <div>
-                          <div className="font-display font-semibold">{mr.requested_tier} Tier</div>
-                          <div className="text-xs text-muted-foreground">
-                            {mr.billing_cycle} · ₹{mr.amount}
+                      <div key={mr.id} className="space-y-3 rounded-2xl border border-border bg-surface p-5 text-sm">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="font-display font-semibold">{mr.requested_tier} Tier</div>
+                            <div className="text-xs text-muted-foreground">
+                              {mr.billing_cycle} · ₹{mr.amount}
+                            </div>
                           </div>
+                          <StatusPill status={mr.status} />
                         </div>
-                        <StatusPill status={mr.status} />
+                        {mr.status === "pending" && mr.amount > 0 && (
+                          <div className="rounded-xl border border-border bg-background p-3 text-xs">
+                            {settings.upi_id && (
+                              <div className="mb-2 flex flex-wrap items-center gap-2">
+                                <span>UPI: <strong className="font-mono">{settings.upi_id}</strong></span>
+                                <a
+                                  href={`upi://pay?pa=${encodeURIComponent(settings.upi_id)}&pn=${encodeURIComponent(settings.upi_payee_name)}&am=${mr.amount}&cu=INR&tn=${encodeURIComponent(`TKH-${mr.requested_tier}`)}`}
+                                  className="rounded-full bg-gradient-electric px-2.5 py-0.5 font-semibold text-white"
+                                >
+                                  Pay via UPI
+                                </a>
+                              </div>
+                            )}
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const ref = utrDrafts[mr.id] ?? mr.payment_reference ?? "";
+                                if (ref.trim()) membershipUtrMutation.mutate({ id: mr.id, ref });
+                              }}
+                              className="flex gap-2"
+                            >
+                              <input
+                                value={utrDrafts[mr.id] ?? mr.payment_reference ?? ""}
+                                onChange={(e) => setUtrDrafts((d) => ({ ...d, [mr.id]: e.target.value }))}
+                                placeholder="Enter UPI UTR / reference"
+                                className="flex-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs"
+                              />
+                              <button type="submit" className="rounded-lg bg-foreground px-3 py-1 text-xs font-semibold text-background">
+                                {mr.payment_reference ? "Update" : "Submit UTR"}
+                              </button>
+                            </form>
+                          </div>
+                        )}
+                        {mr.invoice_url && (
+                          <a href={mr.invoice_url} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-primary hover:underline">
+                            View Invoice →
+                          </a>
+                        )}
                       </div>
                     ))
                   )}
@@ -612,11 +711,29 @@ function DashboardPage() {
                   ) : (
                     serviceReqs.map((sr) => (
                       <div key={sr.id} className="rounded-2xl border border-border bg-surface p-5 text-sm">
-                        <div className="flex items-center justify-between">
-                          <h3 className="font-display font-semibold">{sr.service_name}</h3>
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h3 className="font-display font-semibold">{sr.service_name}</h3>
+                            {sr.partner_name && (
+                              <div className="mt-0.5 text-xs text-primary">
+                                Assigned Partner: {sr.partner_name}
+                                {sr.quoted_amount ? ` · Quote: ₹${sr.quoted_amount}` : ""}
+                              </div>
+                            )}
+                          </div>
                           <StatusPill status={sr.status} />
                         </div>
                         {sr.notes && <p className="mt-2 text-xs text-muted-foreground">{sr.notes}</p>}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedServiceId((cur) => (cur === sr.id ? null : sr.id))
+                          }
+                          className="mt-3 text-xs font-semibold text-primary hover:underline"
+                        >
+                          {expandedServiceId === sr.id ? "Hide timeline" : "View timeline"}
+                        </button>
+                        {expandedServiceId === sr.id && <ServiceTimeline serviceRequestId={sr.id} />}
                       </div>
                     ))
                   )}
@@ -772,6 +889,35 @@ function DashboardPage() {
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+function ServiceTimeline({ serviceRequestId }: { serviceRequestId: string }) {
+  const { data: events = [], isLoading } = useQuery({
+    queryKey: ["service_events", serviceRequestId],
+    queryFn: () => fetchServiceEvents(serviceRequestId),
+  });
+
+  if (isLoading) return <div className="mt-3 text-xs text-muted-foreground">Loading timeline...</div>;
+  if (events.length === 0) {
+    return (
+      <div className="mt-3 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">
+        Request logged. Our ops team will triage and assign a partner shortly.
+      </div>
+    );
+  }
+
+  return (
+    <ul className="mt-3 space-y-2 border-l-2 border-primary/30 pl-3 text-xs">
+      {events.map((ev) => (
+        <li key={ev.id}>
+          <div className="font-semibold text-foreground">
+            {ev.status} <span className="font-normal text-muted-foreground">· {ev.actor_label}</span>
+          </div>
+          {ev.note && <div className="text-muted-foreground">{ev.note}</div>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -309,10 +309,18 @@ export async function createIntroRequest(payload: {
 
 export async function fetchUserIntroRequests(userId: string, memberId?: string) {
   const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("intro_requests")
     .select("*")
     .order("created_at", { ascending: false });
+
+  if (memberId) {
+    query = query.or(`sender_id.eq.${userId},recipient_member_id.eq.${memberId}`);
+  } else {
+    query = query.eq("sender_id", userId);
+  }
+
+  const { data, error } = await query;
 
   if (error || !data) return { sent: [], received: [] };
 
@@ -566,48 +574,50 @@ export async function removeCartItem(cartItemId: string) {
   if (error) throw error;
 }
 
-export async function placeOrderFromCart(userId: string, items: CartItemWithResource[]) {
+export async function placeOrderFromCart(_userId: string, _items: CartItemWithResource[]) {
   const supabase = getSupabaseBrowserClient();
-  const totalAmount = items.reduce((sum, item) => sum + item.resource.price * item.quantity, 0);
-
-  const { data: order, error: orderErr } = await supabase
-    .from("orders")
-    .insert({
-      user_id: userId,
-      status: totalAmount === 0 ? "fulfilled" : "pending",
-      total_amount: totalAmount,
-      currency: "INR",
-    })
-    .select("id")
-    .single();
-
-  if (orderErr || !order) throw orderErr ?? new Error("Failed to create order.");
-
-  const orderItemsPayload = items.map((item) => ({
-    order_id: order.id,
-    resource_id: item.resource.id,
-    title: item.resource.title,
-    unit_price: item.resource.price,
-    quantity: item.quantity,
-  }));
-
-  const { error: itemsErr } = await supabase.from("order_items").insert(orderItemsPayload);
-  if (itemsErr) throw itemsErr;
-
-  const { error: clearErr } = await supabase.from("cart_items").delete().eq("user_id", userId);
-  if (clearErr) throw clearErr;
-
-  return order.id;
+  const { data, error } = await supabase.rpc("checkout_cart");
+  if (error || !data) throw error ?? new Error("Failed to place order.");
+  return data;
 }
 
 export async function fetchUserOrders(userId: string) {
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, status, total_amount, currency, created_at, order_items(id, title, unit_price, quantity)")
+    .select("id, status, total_amount, currency, payment_method, payment_reference, invoice_url, created_at, order_items(id, title, unit_price, quantity)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
+  if (error || !data) return [];
+  return data;
+}
+
+export async function submitOrderPaymentRef(orderId: string, paymentReference: string) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("orders")
+    .update({ payment_reference: paymentReference.trim() })
+    .eq("id", orderId);
+  if (error) throw error;
+}
+
+export async function submitMembershipPaymentRef(requestId: string, paymentReference: string) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("membership_requests")
+    .update({ payment_reference: paymentReference.trim() })
+    .eq("id", requestId);
+  if (error) throw error;
+}
+
+export async function fetchServiceEvents(serviceRequestId: string) {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("service_events")
+    .select("*")
+    .eq("service_request_id", serviceRequestId)
+    .order("created_at", { ascending: true });
   if (error || !data) return [];
   return data;
 }
@@ -670,12 +680,16 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
   announcement_enabled: false,
   announcement_text: "Welcome to TechKnowHub — Connect with founders, mentors & investors across India.",
   contact_email: "hello@techknowhub.in",
-  support_city: "Hyderabad",
+  support_city: "Bengaluru",
   enable_network: true,
   enable_marketplace: true,
   enable_services: true,
   enable_tools: true,
   enable_membership: true,
+  upi_id: "",
+  upi_payee_name: "TechKnowHub",
+  payment_instructions: "Pay via UPI and submit your UTR / transaction reference. Our team verifies and activates within a few hours.",
+  whatsapp_number: "",
   updated_at: new Date().toISOString(),
 };
 
@@ -735,4 +749,122 @@ export async function adminDeleteIdea(ideaId: string) {
   const { error } = await supabase.from("ideas").delete().eq("id", ideaId);
   if (error) throw error;
 }
+
+export async function fetchPartnersAdmin() {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("partners")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data;
+}
+
+export async function adminCreatePartner(payload: {
+  name: string;
+  city: string;
+  categories: string[];
+  contactEmail: string;
+  contactPhone?: string;
+  verified?: boolean;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("partners").insert({
+    name: payload.name.trim(),
+    city: payload.city.trim() || "Bengaluru",
+    categories: payload.categories,
+    contact_email: payload.contactEmail.trim(),
+    contact_phone: payload.contactPhone?.trim() || null,
+    verified: payload.verified ?? true,
+  });
+  if (error) throw error;
+}
+
+export async function adminTogglePartnerVerified(partnerId: string, verified: boolean) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("partners").update({ verified }).eq("id", partnerId);
+  if (error) throw error;
+}
+
+export async function adminUpdateServiceRequest(payload: {
+  id: string;
+  status: string;
+  partnerId?: string | null;
+  partnerName?: string | null;
+  quotedAmount?: number | null;
+  internalNotes?: string;
+  timelineNote?: string;
+  actorId?: string | null;
+  actorLabel?: string;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("service_requests")
+    .update({
+      status: payload.status,
+      partner_id: payload.partnerId ?? null,
+      partner_name: payload.partnerName ?? null,
+      quoted_amount: payload.quotedAmount ?? null,
+      internal_notes: payload.internalNotes ?? "",
+    })
+    .eq("id", payload.id);
+  if (error) throw error;
+
+  await supabase.from("service_events").insert({
+    service_request_id: payload.id,
+    actor_id: payload.actorId ?? null,
+    actor_label: payload.actorLabel || "Admin",
+    status: payload.status,
+    note: payload.timelineNote?.trim() || `Status updated to ${payload.status}`,
+  });
+
+  await supabase.from("audit_log").insert({
+    actor_id: payload.actorId ?? null,
+    action: `service_request:${payload.status}`,
+    target_table: "service_requests",
+    target_id: payload.id,
+    details: {
+      partner_name: payload.partnerName ?? null,
+      quoted_amount: payload.quotedAmount ?? null,
+    },
+  });
+}
+
+export async function adminUpdatePaymentRecord(payload: {
+  table: "orders" | "membership_requests";
+  id: string;
+  status: string;
+  invoiceUrl?: string | null;
+  actorId?: string | null;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase
+    .from(payload.table)
+    .update({
+      status: payload.status,
+      invoice_url: payload.invoiceUrl?.trim() || null,
+    })
+    .eq("id", payload.id);
+  if (error) throw error;
+
+  await supabase.from("audit_log").insert({
+    actor_id: payload.actorId ?? null,
+    action: `${payload.table}:${payload.status}`,
+    target_table: payload.table,
+    target_id: payload.id,
+    details: { invoice_url: payload.invoiceUrl?.trim() || null },
+  });
+}
+
+export async function fetchAuditLogAdmin() {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("audit_log")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error || !data) return [];
+  return data;
+}
+
 

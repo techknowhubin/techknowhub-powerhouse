@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useLocation,
   useRouter,
   HeadContent,
   Scripts,
@@ -11,8 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { ThemeProvider } from "../components/theme-provider";
-import { AuthProvider } from "../lib/auth-context";
+import { ThemeProvider, useTheme } from "../components/theme-provider";
+import { AuthProvider, useAuth } from "../lib/auth-context";
 
 function NotFoundComponent() {
   return (
@@ -36,11 +37,13 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportLovableError(error instanceof Error ? error : new Error(String(error)), {
+      boundary: "tanstack_root_error_component",
+    });
   }, [error]);
 
   return (
@@ -131,6 +134,70 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function RouteGate({ children }: { children: ReactNode }) {
+  const { settings } = useTheme();
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const isAdmin = user?.app_metadata?.role === "admin";
+
+  const bypassMaintenance =
+    isAdmin || pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/reset-password");
+
+  if (settings.maintenance_mode && !bypassMaintenance) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+        <div className="max-w-md rounded-3xl border border-border bg-surface p-8 text-center shadow-card">
+          <span className="label-mono text-primary">{settings.site_name}</span>
+          <h1 className="mt-2 font-display text-2xl font-semibold">Scheduled Maintenance</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            We are updating the platform and will be back online shortly. Need urgent help? Reach us at{" "}
+            <a href={`mailto:${settings.contact_email}`} className="text-primary underline">
+              {settings.contact_email}
+            </a>
+            .
+          </p>
+          <div className="mt-6">
+            <Link to="/login" className="text-xs font-medium text-muted-foreground hover:text-foreground">
+              Operator Sign in →
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const pillarDisabled =
+    !isAdmin &&
+    ((!settings.enable_network &&
+      (pathname.startsWith("/network") || pathname.startsWith("/members") || pathname.startsWith("/venues"))) ||
+      (!settings.enable_marketplace && (pathname.startsWith("/marketplace") || pathname.startsWith("/cart"))) ||
+      (!settings.enable_services && pathname.startsWith("/services")) ||
+      (!settings.enable_tools && pathname.startsWith("/tools")) ||
+      (!settings.enable_membership && pathname.startsWith("/membership")));
+
+  if (pillarDisabled) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+        <div className="max-w-md rounded-3xl border border-border bg-surface p-8 text-center shadow-card">
+          <span className="label-mono text-primary">Temporarily Unavailable</span>
+          <h1 className="mt-2 font-display text-2xl font-semibold">This section is currently paused</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Please check back soon or explore other parts of {settings.site_name}.
+          </p>
+          <Link
+            to="/"
+            className="mt-6 inline-flex items-center justify-center rounded-full bg-gradient-electric px-5 py-2.5 text-sm font-semibold text-white shadow-glow-soft"
+          >
+            Back home
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -138,7 +205,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <Outlet />
+          <RouteGate>
+            <Outlet />
+          </RouteGate>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

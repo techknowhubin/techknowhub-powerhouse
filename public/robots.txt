@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /cart
+Disallow: /reset-password
+
+Sitemap: https://techknowhub.in/sitemap.xml

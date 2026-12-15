@@ -12,6 +12,36 @@ export type Database = {
   };
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: Json;
+          id: string;
+          target_id: string;
+          target_table: string;
+        };
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: Json;
+          id?: string;
+          target_id: string;
+          target_table: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: Json;
+          id?: string;
+          target_id?: string;
+          target_table?: string;
+        };
+        Relationships: [];
+      };
       cart_items: {
         Row: {
           created_at: string;
@@ -267,6 +297,8 @@ export type Database = {
           billing_cycle: string;
           created_at: string;
           id: string;
+          invoice_url: string | null;
+          payment_reference: string | null;
           requested_tier: string;
           status: string;
           user_id: string;
@@ -276,6 +308,8 @@ export type Database = {
           billing_cycle?: string;
           created_at?: string;
           id?: string;
+          invoice_url?: string | null;
+          payment_reference?: string | null;
           requested_tier: string;
           status?: string;
           user_id: string;
@@ -285,6 +319,8 @@ export type Database = {
           billing_cycle?: string;
           created_at?: string;
           id?: string;
+          invoice_url?: string | null;
+          payment_reference?: string | null;
           requested_tier?: string;
           status?: string;
           user_id?: string;
@@ -338,6 +374,9 @@ export type Database = {
           created_at: string;
           currency: string;
           id: string;
+          invoice_url: string | null;
+          payment_method: string;
+          payment_reference: string | null;
           status: string;
           total_amount: number;
           user_id: string;
@@ -346,6 +385,9 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          invoice_url?: string | null;
+          payment_method?: string;
+          payment_reference?: string | null;
           status?: string;
           total_amount: number;
           user_id: string;
@@ -354,9 +396,45 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          invoice_url?: string | null;
+          payment_method?: string;
+          payment_reference?: string | null;
           status?: string;
           total_amount?: number;
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      partners: {
+        Row: {
+          categories: string[];
+          city: string;
+          contact_email: string;
+          contact_phone: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          verified: boolean;
+        };
+        Insert: {
+          categories?: string[];
+          city?: string;
+          contact_email: string;
+          contact_phone?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          verified?: boolean;
+        };
+        Update: {
+          categories?: string[];
+          city?: string;
+          contact_email?: string;
+          contact_phone?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          verified?: boolean;
         };
         Relationships: [];
       };
@@ -477,15 +555,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      service_events: {
+        Row: {
+          actor_id: string | null;
+          actor_label: string;
+          created_at: string;
+          id: string;
+          note: string;
+          service_request_id: string;
+          status: string;
+        };
+        Insert: {
+          actor_id?: string | null;
+          actor_label?: string;
+          created_at?: string;
+          id?: string;
+          note?: string;
+          service_request_id: string;
+          status: string;
+        };
+        Update: {
+          actor_id?: string | null;
+          actor_label?: string;
+          created_at?: string;
+          id?: string;
+          note?: string;
+          service_request_id?: string;
+          status?: string;
+        };
+        Relationships: [];
+      };
       service_requests: {
         Row: {
           company: string | null;
           created_at: string;
           email: string;
           id: string;
+          internal_notes: string;
           name: string;
           notes: string;
+          partner_id: string | null;
+          partner_name: string | null;
           phone: string | null;
+          quoted_amount: number | null;
           service_name: string;
           service_slug: string;
           status: string;
@@ -496,9 +608,13 @@ export type Database = {
           created_at?: string;
           email: string;
           id?: string;
+          internal_notes?: string;
           name: string;
           notes?: string;
+          partner_id?: string | null;
+          partner_name?: string | null;
           phone?: string | null;
+          quoted_amount?: number | null;
           service_name: string;
           service_slug: string;
           status?: string;
@@ -509,9 +625,13 @@ export type Database = {
           created_at?: string;
           email?: string;
           id?: string;
+          internal_notes?: string;
           name?: string;
           notes?: string;
+          partner_id?: string | null;
+          partner_name?: string | null;
           phone?: string | null;
+          quoted_amount?: number | null;
           service_name?: string;
           service_slug?: string;
           status?: string;
@@ -581,10 +701,14 @@ export type Database = {
           enable_tools: boolean;
           id: string;
           maintenance_mode: boolean;
+          payment_instructions: string;
           site_name: string;
           support_city: string;
           tagline: string;
           updated_at: string;
+          upi_id: string;
+          upi_payee_name: string;
+          whatsapp_number: string;
         };
         Insert: {
           allow_theme_toggle?: boolean;
@@ -599,10 +723,14 @@ export type Database = {
           enable_tools?: boolean;
           id?: string;
           maintenance_mode?: boolean;
+          payment_instructions?: string;
           site_name?: string;
           support_city?: string;
           tagline?: string;
           updated_at?: string;
+          upi_id?: string;
+          upi_payee_name?: string;
+          whatsapp_number?: string;
         };
         Update: {
           allow_theme_toggle?: boolean;
@@ -617,10 +745,14 @@ export type Database = {
           enable_tools?: boolean;
           id?: string;
           maintenance_mode?: boolean;
+          payment_instructions?: string;
           site_name?: string;
           support_city?: string;
           tagline?: string;
           updated_at?: string;
+          upi_id?: string;
+          upi_payee_name?: string;
+          whatsapp_number?: string;
         };
         Relationships: [];
       };
@@ -755,7 +887,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      checkout_cart: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;

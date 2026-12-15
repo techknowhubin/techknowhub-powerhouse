@@ -55,7 +55,7 @@ const TESTIMONIALS = [
   },
 ];
 
-const CITIES = ["Hyderabad", "Bangalore", "Vijayawada", "Visakhapatnam", "Chennai", "Mumbai"] as const;
+const CITIES = ["Bengaluru", "Hyderabad", "Vijayawada", "Visakhapatnam", "Chennai", "Mumbai"] as const;
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ function LoginPage() {
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [fullName, setFullName] = useState("");
-  const [city, setCity] = useState<string>("Hyderabad");
+  const [city, setCity] = useState<string>("Bengaluru");
   const [role, setRole] = useState("Founder");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -195,7 +195,7 @@ function LoginPage() {
     try {
       const supabase = getSupabaseBrowserClient();
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmed, {
-        redirectTo: `${window.location.origin}/login`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       if (resetError) {
         setError(resetError.message);

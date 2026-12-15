@@ -136,6 +136,7 @@ class AnimationEngine {
   }
 
   buildModel() {
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 640;
     const rnd = mulberry(20260823);
     this.rings = [
       { f: 0.40, w: 0.085 },
@@ -154,8 +155,8 @@ class AnimationEngine {
       for (let i = 0; i < c; i++) {
         const carriesIcon = iconIdx < iconKeys.length && iconSlots.has(i);
         const icon = carriesIcon ? iconKeys[iconIdx++] : null;
-        const base = icon ? 12.5 + rnd() * 2 : 2.6 + Math.pow(rnd(), 1.7) * 5.4;
-        const appear = 2.5 + ring * 0.55 + (i / c) * 1.5 + rnd() * 0.35;
+        const base = icon ? 8.2 + rnd() * 1.1 : 2.0 + Math.pow(rnd(), 1.7) * 3.8;
+        const appear = 0.6 + ring * 0.25 + (i / c) * 0.6 + rnd() * 0.15;
         this.nodes.push({
           ring,
           a: (i / c) * Math.PI * 2 + ring * (Math.PI / 3) + (rnd() - 0.5) * 0.16,
@@ -184,10 +185,10 @@ class AnimationEngine {
         const comp = {
           ring: host.ring,
           a: host.a + rel, rel,
-          r: 2.2 + rnd() * 2.2,
+          r: 1.6 + rnd() * 1.6,
           color: PALETTE[Math.floor(rnd() * PALETTE.length)],
           icon: null, tiny: true,
-          appear: host.appear + 0.18 + j * 0.14,
+          appear: host.appear + 0.12 + j * 0.08,
           jitter: rnd() * Math.PI * 2,
           seed: rnd()
         };
@@ -197,11 +198,13 @@ class AnimationEngine {
     });
     this.nodes.push(...companions);
     
-    for (let i = 0; i < 90; i++) {
-      this.specks.push({ f: 1.05 + rnd() * 0.9, a: (i / 90) * Math.PI * 2 + (rnd() - 0.5) * 0.4, r: 0.7 + rnd() * 1.4, o: 0.06 + rnd() * 0.26, w: 0.012 + rnd() * 0.03 });
+    const speckCount = isMobile ? 28 : 48;
+    for (let i = 0; i < speckCount; i++) {
+      this.specks.push({ f: 1.05 + rnd() * 0.9, a: (i / speckCount) * Math.PI * 2 + (rnd() - 0.5) * 0.4, r: 0.6 + rnd() * 1.2, o: 0.06 + rnd() * 0.24, w: 0.012 + rnd() * 0.03 });
     }
-    for (let i = 0; i < 190; i++) {
-      this.stars.push({ x: rnd(), y: rnd(), r: 0.35 + Math.pow(rnd(), 2.2) * 1.5, o: 0.15 + rnd() * 0.6, p: rnd() * Math.PI * 2, s: 0.4 + rnd() * 1.6 });
+    const starCount = isMobile ? 55 : 95;
+    for (let i = 0; i < starCount; i++) {
+      this.stars.push({ x: rnd(), y: rnd(), r: 0.35 + Math.pow(rnd(), 2.2) * 1.3, o: 0.15 + rnd() * 0.55, p: rnd() * Math.PI * 2, s: 0.4 + rnd() * 1.6 });
     }
   }
 
@@ -211,25 +214,22 @@ class AnimationEngine {
     svg.innerHTML = ""; outer.innerHTML = "";
     const rnd = mulberry(4471);
     const pts = [];
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 64; i++) {
       const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2;
       const rr = Math.sqrt(1 - u * u);
       pts.push({ x: 50 + 47 * rr * Math.cos(th), y: 50 + 47 * u, z: rr * Math.sin(th) });
     }
-    const defs = el("defs", {});
-    defs.innerHTML = '<filter id="tkh-plexus-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="0.8" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>';
-    svg.appendChild(defs);
-    const gl = el("g", { filter: "url(#tkh-plexus-glow)" });
-    const gn = el("g", { filter: "url(#tkh-plexus-glow)" });
+    const gl = el("g", {});
+    const gn = el("g", {});
     svg.appendChild(gl); svg.appendChild(gn);
     for (let i = 0; i < pts.length; i++) {
       for (let j = i + 1; j < pts.length; j++) {
         const a = pts[i], b = pts[j];
         const d = Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 47);
-        if (d > 17) continue;
+        if (d > 21) continue;
         const zf = ((a.z + b.z) / 2 + 1) / 2;
         gl.appendChild(el("line", { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1),
-          stroke: "#3b82f6", "stroke-width": (0.14 + zf * 0.2).toFixed(2), opacity: (0.06 + zf * 0.3).toFixed(2) }));
+          stroke: "#3b82f6", "stroke-width": (0.16 + zf * 0.2).toFixed(2), opacity: (0.08 + zf * 0.32).toFixed(2) }));
       }
     }
     pts.forEach(p => {
@@ -237,29 +237,29 @@ class AnimationEngine {
       const big = rnd() < 0.22;
       gn.appendChild(el("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1),
         r: (big ? 0.9 + rnd() * 0.5 : 0.35 + rnd() * 0.35).toFixed(2),
-        fill: zf > 0.55 ? "#2563eb" : "#93b4e8", opacity: (0.2 + zf * 0.65).toFixed(2) }));
+        fill: zf > 0.55 ? "#2563eb" : "#93b4e8", opacity: (0.25 + zf * 0.65).toFixed(2) }));
     });
     const go = el("g", {});
     outer.appendChild(go);
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 56; i++) {
       const a = rnd() * Math.PI * 2;
       const r = 51 + Math.pow(rnd(), 1.6) * 13;
       go.appendChild(el("circle", { cx: (Math.cos(a) * r).toFixed(1), cy: (Math.sin(a) * r).toFixed(1),
-        r: (0.25 + rnd() * 0.6).toFixed(2), fill: rnd() < 0.3 ? "#93c5fd" : "#60a5fa", opacity: (0.15 + rnd() * 0.5).toFixed(2) }));
+        r: (0.25 + rnd() * 0.55).toFixed(2), fill: rnd() < 0.3 ? "#93c5fd" : "#60a5fa", opacity: (0.15 + rnd() * 0.5).toFixed(2) }));
     }
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 16; i++) {
       const a = rnd() * Math.PI * 2, r1 = 50 + rnd() * 4, r2 = r1 + 2 + rnd() * 6;
       const a2 = a + (rnd() - 0.5) * 0.3;
       go.appendChild(el("line", { x1: (Math.cos(a) * r1).toFixed(1), y1: (Math.sin(a) * r1).toFixed(1),
         x2: (Math.cos(a2) * r2).toFixed(1), y2: (Math.sin(a2) * r2).toFixed(1),
-        stroke: "#60a5fa", "stroke-width": "0.16", opacity: (0.12 + rnd() * 0.25).toFixed(2) }));
+        stroke: "#60a5fa", "stroke-width": "0.18", opacity: (0.12 + rnd() * 0.25).toFixed(2) }));
     }
   }
 
   makeNodeEl(n: any) {
     const g = el("g", { style: "pointer-events: none;" });
     const col = n.color || "#e9d5ff";
-    n.glow = el("circle", { r: n.r * 2.6, fill: n.plus ? "#f97316" : col, opacity: 0.16, style: "filter: blur(6px);" });
+    n.glow = el("circle", { r: n.r * 2.1, fill: n.plus ? "#f97316" : col, opacity: 0.12 });
     n.core = el("circle", { r: n.r, fill: n.plus || n.slot ? "none" : col, opacity: 0.95 });
     g.appendChild(n.glow); g.appendChild(n.core);
     if (n.plus) {
@@ -273,10 +273,10 @@ class AnimationEngine {
       n.core.setAttribute("fill", "rgba(255,255,255,.08)");
       n.core.setAttribute("stroke", "rgba(255,255,255,.55)");
       n.core.setAttribute("stroke-width", "1");
-      const ic = el("g", { transform: `translate(${-n.r * 0.62},${-n.r * 0.62}) scale(${(n.r * 1.24) / 24})`, fill: "none", stroke: "rgba(255,255,255,.82)", "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      const ic = el("g", { transform: `translate(${-n.r * 0.58},${-n.r * 0.58}) scale(${(n.r * 1.16) / 24})`, fill: "none", stroke: "rgba(255,255,255,.85)", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" });
       ICONS[n.icon].d.forEach((d: string) => ic.appendChild(el("path", { d })));
       g.appendChild(ic);
-      n.label = el("text", { y: -n.r - 13, "text-anchor": "middle", fill: "#ffffff", opacity: 0, style: "font-family: inherit; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; paint-order: stroke; stroke: rgba(5,3,13,.85); stroke-width: 3px;" });
+      n.label = el("text", { y: -n.r - 10, "text-anchor": "middle", fill: "#ffffff", opacity: 0, style: "font-family: inherit; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; paint-order: stroke; stroke: rgba(5,3,13,.85); stroke-width: 2.5px;" });
       n.label.textContent = ICONS[n.icon].label.toUpperCase();
       n.label.classList.add("font-display"); // using the project's font classes
       g.appendChild(n.label);
@@ -313,15 +313,19 @@ class AnimationEngine {
     this.w = rect.width; this.h = rect.height;
     this.cx = this.w * 0.5;
     
-    // Shift the animation down slightly as requested, keeping horizontal alignment intact
-    const top = this.h * 0.35;
-    const bottom = this.h * 0.90;
-    const band = Math.max(140, bottom - top);
+    const isMobile = this.w < 640;
+    const top = this.h * (isMobile ? 0.36 : 0.35);
+    const bottom = this.h * (isMobile ? 0.92 : 0.90);
+    const band = Math.max(150, bottom - top);
     this.cy = top + band / 2; this.bandBottom = bottom;
-    this.sunR = Math.max(20, Math.min(this.w, this.h) * 0.04);
-    this.R = Math.max((this.sunR + 24) / this.rings[0].f, Math.min(this.w * 0.35, 520));
-    this.ryF = Math.max(0.12, Math.min(0.40, (band / 2 - 26) / (this.R * this.rings[this.rings.length - 1].f)));
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.sunR = isMobile
+      ? Math.max(15, Math.min(this.w, this.h) * 0.032)
+      : Math.max(20, Math.min(this.w, this.h) * 0.04);
+    const targetR = isMobile ? Math.min(this.w * 0.46, 260) : Math.min(this.w * 0.36, 520);
+    this.R = Math.max((this.sunR + 22) / this.rings[0].f, targetR);
+    const maxRyF = isMobile ? 0.52 : 0.40;
+    this.ryF = Math.max(0.16, Math.min(maxRyF, (band / 2 - 20) / (this.R * this.rings[this.rings.length - 1].f)));
+    const dpr = Math.min(isMobile ? 1.5 : 2, window.devicePixelRatio || 1);
     const c = this.canvasRef;
     c.width = Math.round(this.w * dpr); c.height = Math.round(this.h * dpr);
     this.ctx = c.getContext("2d");
@@ -419,7 +423,7 @@ class AnimationEngine {
 
   introSun() {
     const s = this.sunRef; if (!s) return;
-    const f = easeOut(this.fade(0.9, 2.4));
+    const f = easeOut(this.fade(0.15, 1.0));
     s.style.opacity = f.toFixed(3);
     s.style.transform = `translate(-50%, -50%) scale(${(0.45 + 0.55 * f).toFixed(3)})`;
   }
@@ -430,7 +434,7 @@ class AnimationEngine {
     const g = ctx.createLinearGradient(0, 0, w * 0.35, h);
     g.addColorStop(0, "#1a1030"); g.addColorStop(0.55, "#0c0720"); g.addColorStop(1, "#05030d");
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    const starA = this.fade(0.1, 1.5), nebA = easeOut(this.fade(0.9, 2.8)), speckA = this.fade(4.4, 6.2);
+    const starA = this.fade(0.05, 0.7), nebA = easeOut(this.fade(0.2, 1.2)), speckA = this.fade(1.2, 2.2);
     ctx.save();
     ctx.globalAlpha = nebA;
     const neb = ctx.createRadialGradient(this.cx, this.cy, 0, this.cx, this.cy, this.R * 1.9);
@@ -463,7 +467,7 @@ class AnimationEngine {
   drawOrbits() {
     this.ringEls.forEach((e, i) => {
       const g = this.ringGeom(i);
-      const rev = easeOut(this.fade(2 + i * 0.5, 3 + i * 0.5));
+      const rev = easeOut(this.fade(0.4 + i * 0.2, 1.0 + i * 0.2));
       e.setAttribute("cx", String(this.cx)); e.setAttribute("cy", String(this.cy));
       e.setAttribute("rx", String(g.rx * (0.86 + 0.14 * rev))); e.setAttribute("ry", String(g.ry * (0.86 + 0.14 * rev)));
       e.setAttribute("opacity", rev.toFixed(3));
@@ -472,7 +476,7 @@ class AnimationEngine {
 
   tickAutoReveal(dt: number) {
     if (this.reduced) return;
-    if (this.intro < 6.4) { this.auto = null; this.autoTimer = 3; return; }
+    if (this.intro < 2.4) { this.auto = null; this.autoTimer = 1.6; return; }
     if (this.hovered) { this.auto = null; this.autoTimer = 1.2; return; }
     if (this.autoTimer == null) this.autoTimer = 1.5;
     if (this.auto) {
@@ -546,7 +550,8 @@ class AnimationEngine {
       const rev = n.appear != null ? easeOut(this.fade(n.appear, n.appear + 0.75)) : 1;
       const pop = rev < 1 ? 0.5 + 0.5 * rev + Math.sin(rev * Math.PI) * 0.18 : 1;
       op *= rev;
-      const scale = (0.74 + p.depth * 0.32) * (1 + hov * 0.45) * extra * pop;
+      const sizeBase = this.w < 640 ? 0.72 : 0.92;
+      const scale = sizeBase * (0.74 + p.depth * 0.32) * (1 + hov * 0.35) * extra * pop;
       n.x = x; n.y = y; n.depth = p.depth;
       n.el.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${scale.toFixed(3)})`);
       n.el.setAttribute("opacity", (op * (0.55 + p.depth * 0.45)).toFixed(3));
@@ -565,7 +570,7 @@ class AnimationEngine {
   }
 
   drawMesh() {
-    const meshA = easeOut(this.fade(3.1, 4.8));
+    const meshA = easeOut(this.fade(0.9, 1.8));
     this.gMesh!.setAttribute("opacity", meshA.toFixed(3));
     if (meshA <= 0) return;
     const pts = this.nodes.filter(n => !n.tiny && n.x != null && (n.fading == null || n.fading < 1));
