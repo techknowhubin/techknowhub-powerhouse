@@ -1,15 +1,15 @@
 # nixpacks.toml — Explicit build configuration for Coolify/Nixpacks
-# This project uses Bun for install/build and Node.js for running the
+# Uses Node.js 22 + npm (matching package-lock.json) to build and run the
 # Nitro node-server production output (.output/server/index.mjs).
 
 [phases.setup]
-nixPkgs = ["nodejs_22", "bun"]
+nixPkgs = ["nodejs_22"]
 
 [phases.install]
-cmds = ["bun install --frozen-lockfile"]
+cmds = ["npm ci"]
 
 [phases.build]
-cmds = ["bun run build"]
+cmds = ["npm run build"]
 
 [start]
 cmd = "node .output/server/index.mjs"
