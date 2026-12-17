@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { ArrowRight, Check, ChevronDown, MapPin, ShieldCheck, Sparkles, Users2, Zap } from "lucide-react";
 import { useState } from "react";
 import { SiteHeader } from "@/components/site-header";
@@ -8,8 +9,14 @@ import { useAuth } from "@/lib/auth-context";
 import { requestMembershipUpgrade } from "@/lib/supabase/queries";
 
 export const Route = createFileRoute("/membership")({
+  beforeLoad: () => {
+    if (!FEATURES.membership) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.membership ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Membership — TechKnowHub ID" },
       { name: "description", content: "Your TechKnowHub Member ID unlocks partner venues, the ideas hub, and city-wide presence. Three tiers to fit every founder." },
       { property: "og:title", content: "Membership — TechKnowHub ID" },

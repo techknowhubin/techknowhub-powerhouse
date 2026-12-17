@@ -16,6 +16,9 @@ import { Route as BlogRouteImport } from './routes/blog'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as GuidebookRouteImport } from './routes/guidebook'
+import { Route as HomepageLegacyRouteImport } from './routes/homepage-legacy'
+import { Route as HomepageOneRouteImport } from './routes/homepage-one'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MembersRouteImport } from './routes/members'
@@ -23,11 +26,12 @@ import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as PartnerRouteImport } from './routes/partner'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as VenuesRouteImport } from './routes/venues'
 import { Route as LegalDocRouteImport } from './routes/legal.$doc'
+import { Route as ServicesIndexRouteImport } from './routes/services.index'
+import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -62,6 +66,21 @@ const ContactRoute = ContactRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidebookRoute = GuidebookRouteImport.update({
+  id: '/guidebook',
+  path: '/guidebook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomepageLegacyRoute = HomepageLegacyRouteImport.update({
+  id: '/homepage-legacy',
+  path: '/homepage-legacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomepageOneRoute = HomepageOneRouteImport.update({
+  id: '/homepage-one',
+  path: '/homepage-one',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -99,11 +118,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ServicesRoute = ServicesRouteImport.update({
-  id: '/services',
-  path: '/services',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -124,6 +138,16 @@ const LegalDocRoute = LegalDocRouteImport.update({
   path: '/legal/$doc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicesIndexRoute = ServicesIndexRouteImport.update({
+  id: '/services/',
+  path: '/services/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesSlugRoute = ServicesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ServicesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -133,6 +157,9 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/guidebook': typeof GuidebookRoute
+  '/homepage-legacy': typeof HomepageLegacyRoute
+  '/homepage-one': typeof HomepageOneRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/members': typeof MembersRoute
@@ -140,11 +167,12 @@ export interface FileRoutesByFullPath {
   '/network': typeof NetworkRoute
   '/partner': typeof PartnerRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
   '/tools': typeof ToolsRoute
   '/venues': typeof VenuesRoute
   '/legal/$doc': typeof LegalDocRoute
+  '/services/$slug': typeof ServicesSlugRoute
+  '/services/': typeof ServicesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -154,6 +182,9 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/guidebook': typeof GuidebookRoute
+  '/homepage-legacy': typeof HomepageLegacyRoute
+  '/homepage-one': typeof HomepageOneRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/members': typeof MembersRoute
@@ -161,11 +192,12 @@ export interface FileRoutesByTo {
   '/network': typeof NetworkRoute
   '/partner': typeof PartnerRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
   '/tools': typeof ToolsRoute
   '/venues': typeof VenuesRoute
   '/legal/$doc': typeof LegalDocRoute
+  '/services/$slug': typeof ServicesSlugRoute
+  '/services': typeof ServicesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -176,6 +208,9 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/guidebook': typeof GuidebookRoute
+  '/homepage-legacy': typeof HomepageLegacyRoute
+  '/homepage-one': typeof HomepageOneRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/members': typeof MembersRoute
@@ -183,11 +218,12 @@ export interface FileRoutesById {
   '/network': typeof NetworkRoute
   '/partner': typeof PartnerRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
   '/tools': typeof ToolsRoute
   '/venues': typeof VenuesRoute
   '/legal/$doc': typeof LegalDocRoute
+  '/services/$slug': typeof ServicesSlugRoute
+  '/services/': typeof ServicesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -199,6 +235,9 @@ export interface FileRouteTypes {
     | '/cart'
     | '/contact'
     | '/dashboard'
+    | '/guidebook'
+    | '/homepage-legacy'
+    | '/homepage-one'
     | '/login'
     | '/marketplace'
     | '/members'
@@ -206,11 +245,12 @@ export interface FileRouteTypes {
     | '/network'
     | '/partner'
     | '/reset-password'
-    | '/services'
     | '/signup'
     | '/tools'
     | '/venues'
     | '/legal/$doc'
+    | '/services/$slug'
+    | '/services/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -220,6 +260,9 @@ export interface FileRouteTypes {
     | '/cart'
     | '/contact'
     | '/dashboard'
+    | '/guidebook'
+    | '/homepage-legacy'
+    | '/homepage-one'
     | '/login'
     | '/marketplace'
     | '/members'
@@ -227,11 +270,12 @@ export interface FileRouteTypes {
     | '/network'
     | '/partner'
     | '/reset-password'
-    | '/services'
     | '/signup'
     | '/tools'
     | '/venues'
     | '/legal/$doc'
+    | '/services/$slug'
+    | '/services'
   id:
     | '__root__'
     | '/'
@@ -241,6 +285,9 @@ export interface FileRouteTypes {
     | '/cart'
     | '/contact'
     | '/dashboard'
+    | '/guidebook'
+    | '/homepage-legacy'
+    | '/homepage-one'
     | '/login'
     | '/marketplace'
     | '/members'
@@ -248,11 +295,12 @@ export interface FileRouteTypes {
     | '/network'
     | '/partner'
     | '/reset-password'
-    | '/services'
     | '/signup'
     | '/tools'
     | '/venues'
     | '/legal/$doc'
+    | '/services/$slug'
+    | '/services/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -263,6 +311,9 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
+  GuidebookRoute: typeof GuidebookRoute
+  HomepageLegacyRoute: typeof HomepageLegacyRoute
+  HomepageOneRoute: typeof HomepageOneRoute
   LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
   MembersRoute: typeof MembersRoute
@@ -270,11 +321,11 @@ export interface RootRouteChildren {
   NetworkRoute: typeof NetworkRoute
   PartnerRoute: typeof PartnerRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  ServicesRoute: typeof ServicesRoute
   SignupRoute: typeof SignupRoute
   ToolsRoute: typeof ToolsRoute
   VenuesRoute: typeof VenuesRoute
   LegalDocRoute: typeof LegalDocRoute
+  ServicesIndexRoute: typeof ServicesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -328,6 +379,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guidebook': {
+      id: '/guidebook'
+      path: '/guidebook'
+      fullPath: '/guidebook'
+      preLoaderRoute: typeof GuidebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/homepage-legacy': {
+      id: '/homepage-legacy'
+      path: '/homepage-legacy'
+      fullPath: '/homepage-legacy'
+      preLoaderRoute: typeof HomepageLegacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/homepage-one': {
+      id: '/homepage-one'
+      path: '/homepage-one'
+      fullPath: '/homepage-one'
+      preLoaderRoute: typeof HomepageOneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -377,13 +449,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/services': {
-      id: '/services'
-      path: '/services'
-      fullPath: '/services'
-      preLoaderRoute: typeof ServicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -412,6 +477,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LegalDocRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/services/': {
+      id: '/services/'
+      path: '/services'
+      fullPath: '/services/'
+      preLoaderRoute: typeof ServicesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services/$slug': {
+      id: '/services/$slug'
+      path: '/$slug'
+      fullPath: '/services/$slug'
+      preLoaderRoute: typeof ServicesSlugRouteImport
+      parentRoute: typeof ServicesRoute
+    }
   }
 }
 
@@ -423,6 +502,9 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
+  GuidebookRoute: GuidebookRoute,
+  HomepageLegacyRoute: HomepageLegacyRoute,
+  HomepageOneRoute: HomepageOneRoute,
   LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
   MembersRoute: MembersRoute,
@@ -430,11 +512,11 @@ const rootRouteChildren: RootRouteChildren = {
   NetworkRoute: NetworkRoute,
   PartnerRoute: PartnerRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  ServicesRoute: ServicesRoute,
   SignupRoute: SignupRoute,
   ToolsRoute: ToolsRoute,
   VenuesRoute: VenuesRoute,
   LegalDocRoute: LegalDocRoute,
+  ServicesIndexRoute: ServicesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

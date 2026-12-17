@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Filter, Flame, MapPin, Plus, Search, Sparkles, Users2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -17,8 +18,14 @@ import {
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/network")({
+  beforeLoad: () => {
+    if (!FEATURES.network) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.network ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Ideas Hub — TechKnowHub Network" },
       { name: "description", content: "Post startup and business ideas, express interest, request intros, and meet fellow members at partner venues across India." },
       { property: "og:title", content: "Ideas Hub — TechKnowHub Network" },

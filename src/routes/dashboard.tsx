@@ -23,6 +23,7 @@ import { MemberCard } from "@/components/member-card";
 import { ServiceThread } from "@/components/service-thread";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/lib/auth-context";
+import { FEATURES } from "@/config/features";
 import {
   adminUpdateStatus,
   fetchAdminOverview,
@@ -96,7 +97,7 @@ function DashboardPage() {
     if (profile) {
       setFullName(profile.full_name || "");
       setRole(profile.role || "Founder");
-      setCity(profile.city || "Hyderabad");
+      setCity(profile.city && profile.city.toLowerCase() !== "hyderabad" ? profile.city : "Bengaluru");
       setBio(profile.bio || "");
       setSkillsText((profile.skills || []).join(", "));
       setOpenTo(profile.open_to || []);
@@ -250,7 +251,7 @@ function DashboardPage() {
             <Sparkles className="mx-auto h-10 w-10 text-primary" />
             <h1 className="mt-4 font-display text-2xl font-semibold">Sign in to open your Dashboard</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              View your digital Member ID card, manage posted ideas & intro requests, track orders, and access your saved tool stack.
+              Track your service requests, view status updates from our Bengaluru team, and manage your profile.
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link
@@ -285,48 +286,108 @@ function DashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link
-                  to="/network"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold hover:bg-accent"
-                >
-                  <Lightbulb className="h-3.5 w-3.5 text-primary" /> Ideas Hub
-                </Link>
-                <Link
-                  to="/marketplace"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-electric px-4 py-2 text-xs font-semibold text-white shadow-glow-soft"
-                >
-                  <ShoppingBag className="h-3.5 w-3.5" /> Marketplace
-                </Link>
+                {FEATURES.network && (
+                  <Link
+                    to="/network"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold hover:bg-accent"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5 text-primary" /> Ideas Hub
+                  </Link>
+                )}
+                {FEATURES.marketplace && (
+                  <Link
+                    to="/marketplace"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-electric px-4 py-2 text-xs font-semibold text-white shadow-glow-soft"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" /> Marketplace
+                  </Link>
+                )}
+                {FEATURES.services && (
+                  <Link
+                    to="/services"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-electric px-4 py-2 text-xs font-semibold text-white shadow-glow-soft"
+                  >
+                    <Briefcase className="h-3.5 w-3.5" /> Request a service
+                  </Link>
+                )}
               </div>
             </div>
 
             {/* KPI Strip */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <KpiCard icon={Lightbulb} label="My Ideas" value={myIdeas.length} />
-              <KpiCard
-                icon={Users2}
-                label="Intros"
-                value={introData.received.length + introData.sent.length}
-              />
-              <KpiCard icon={ShoppingBag} label="Orders" value={orders.length} />
-              <KpiCard icon={Briefcase} label="Service Enquiries" value={serviceReqs.length} />
-              <KpiCard icon={Bookmark} label="Saved Tools" value={savedTools.length} />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.network && <KpiCard icon={Lightbulb} label="My Ideas" value={myIdeas.length} />}
+              {FEATURES.network && (
+                <KpiCard
+                  icon={Users2}
+                  label="Intros"
+                  value={introData.received.length + introData.sent.length}
+                />
+              )}
+              {(FEATURES.marketplace || FEATURES.cart) && (
+                <KpiCard icon={ShoppingBag} label="Orders" value={orders.length} />
+              )}
+              {FEATURES.services && (
+                <KpiCard icon={Briefcase} label="Service Requests" value={serviceReqs.length} />
+              )}
+              {FEATURES.tools && (
+                <KpiCard icon={Bookmark} label="Saved Tools" value={savedTools.length} />
+              )}
+              <div className="rounded-3xl border border-border bg-surface p-5 sm:col-span-1 lg:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="label-mono text-muted-foreground">Latest request status</span>
+                  {serviceReqs[0] && (
+                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                      {serviceReqs[0].status}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2 font-display text-lg font-semibold text-foreground">
+                  {serviceReqs[0] ? serviceReqs[0].service_name : "No service requests yet"}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {serviceReqs[0] ? (
+                    <button
+                      type="button"
+                      onClick={() => setTab("services")}
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      View request details &amp; messages →
+                    </button>
+                  ) : (
+                    <Link to="/services" className="font-semibold text-primary hover:underline">
+                      Browse 27 services in Bengaluru →
+                    </Link>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Tabs */}
             <div className="flex flex-wrap gap-2 border-b border-border pb-3">
               {(
                 [
-                  { id: "overview", label: "Overview & Profile", icon: UserCheck },
-                  { id: "network", label: "Network & Intros", icon: Users2 },
-                  { id: "orders", label: "Marketplace & Plans", icon: ShoppingBag },
-                  { id: "services", label: "Services & Inquiries", icon: Briefcase },
-                  { id: "stack", label: "Venues & Stack", icon: Layers },
-                  ...(isAdmin
-                    ? [{ id: "admin" as const, label: "Operator Admin", icon: ShieldCheck }]
+                  { id: "overview" as const, label: "Overview", icon: UserCheck, visible: true },
+                  { id: "services" as const, label: "My service requests", icon: Briefcase, visible: FEATURES.services },
+                  { id: "network" as const, label: "Network & Intros", icon: Users2, visible: FEATURES.network },
+                  {
+                    id: "orders" as const,
+                    label: "Marketplace & Plans",
+                    icon: ShoppingBag,
+                    visible: FEATURES.marketplace || FEATURES.cart || FEATURES.membership,
+                  },
+                  {
+                    id: "stack" as const,
+                    label: "Venues & Stack",
+                    icon: Layers,
+                    visible: FEATURES.venues || FEATURES.tools,
+                  },
+                  ...(isAdmin && (FEATURES.network || FEATURES.marketplace)
+                    ? [{ id: "admin" as const, label: "Operator Admin", icon: ShieldCheck, visible: true }]
                     : []),
-                ] as const
-              ).map((t) => {
+                ]
+              )
+                .filter((t) => t.visible)
+                .map((t) => {
                 const Icon = t.icon;
                 const active = tab === t.id;
                 return (
@@ -359,12 +420,14 @@ function DashboardPage() {
                     city={profile?.city || "Bengaluru"}
                     tier={(profile?.tier as "Community" | "Connect" | "Powerhouse") || "Community"}
                   />
-                  <Link
-                    to="/membership"
-                    className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                  >
-                    Manage membership tier <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  {FEATURES.membership && (
+                    <Link
+                      to="/membership"
+                      className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Manage membership tier <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
                 </div>
 
                 <form

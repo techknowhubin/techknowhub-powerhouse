@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Filter, LayoutGrid, List, Search, Star, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -10,8 +11,14 @@ import { addResourceToCart, fetchResources } from "@/lib/supabase/queries";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/marketplace")({
+  beforeLoad: () => {
+    if (!FEATURES.marketplace) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.marketplace ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Marketplace — TechKnowHub Resources" },
       { name: "description", content: "Templates, Notion systems, financial models, n8n workflows and business plans for Indian founders." },
       { property: "og:title", content: "Marketplace — TechKnowHub Resources" },

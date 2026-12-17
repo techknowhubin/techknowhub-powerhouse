@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -40,8 +41,14 @@ import { fetchTools, fetchUserSavedTools, toggleSavedTool } from "@/lib/supabase
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/tools")({
+  beforeLoad: () => {
+    if (!FEATURES.tools) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.tools ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Tools Directory — Curated Software for Indian Businesses | TechKnowHub" },
       { name: "description", content: "30+ hand-picked tools across 10 categories — design, marketing, finance, legal, dev, HR, ops and AI — with pricing-model and best-for filters." },
       { property: "og:title", content: "Tools Directory — TechKnowHub" },

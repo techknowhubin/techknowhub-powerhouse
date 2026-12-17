@@ -82,26 +82,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TechKnowHub — The Powerhouse of Startups and Businesses" },
+      { title: "TechKnowHub — Startup & Business Services in Bengaluru" },
       {
         name: "description",
         content:
-          "One ecosystem for Indian founders: share ideas, meet your people at partner venues, and get the services, templates and tools to build.",
+          "Launch and run your startup or business in Bengaluru with trusted services — compliance, legal, branding, web, automation, pitch decks, and fit-outs under one accountable partner.",
       },
       { name: "author", content: "TechKnowHub" },
       { name: "theme-color", content: "#2B5CE6" },
-      { property: "og:title", content: "TechKnowHub — The Powerhouse of Startups and Businesses" },
+      { property: "og:title", content: "TechKnowHub — Startup & Business Services in Bengaluru" },
       {
         property: "og:description",
         content:
-          "One ecosystem for Indian founders: share ideas, meet your people at partner venues, and get the services, templates and tools to build.",
+          "27 fixed-scope startup and business services in Bengaluru — delivered by our in-house team and verified partners with one point of accountability.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "TechKnowHub — The Powerhouse of Startups and Businesses" },
-      { name: "twitter:description", content: "One ecosystem for Indian founders: share ideas, meet your people at partner venues, and get the services, templates and tools to build." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a817fab1-4907-4b62-a55d-7137913b3dd8/id-preview-d74e8493--550ac646-e4dc-439b-84c5-7d0f4c4ea100.lovable.app-1783825332817.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a817fab1-4907-4b62-a55d-7137913b3dd8/id-preview-d74e8493--550ac646-e4dc-439b-84c5-7d0f4c4ea100.lovable.app-1783825332817.png" },
+      { name: "twitter:title", content: "TechKnowHub — Startup & Business Services in Bengaluru" },
+      {
+        name: "twitter:description",
+        content:
+          "27 fixed-scope startup and business services in Bengaluru — launch, legal, branding, web, automation, and more.",
+      },
+      { property: "og:image", content: "/hero-logo.png" },
+      { name: "twitter:image", content: "/hero-logo.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

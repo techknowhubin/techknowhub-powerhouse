@@ -1,14 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://techknowhub.in/</loc></url>
-  <url><loc>https://techknowhub.in/network</loc></url>
-  <url><loc>https://techknowhub.in/members</loc></url>
-  <url><loc>https://techknowhub.in/venues</loc></url>
-  <url><loc>https://techknowhub.in/marketplace</loc></url>
   <url><loc>https://techknowhub.in/services</loc></url>
-  <url><loc>https://techknowhub.in/tools</loc></url>
-  <url><loc>https://techknowhub.in/membership</loc></url>
+  <url><loc>https://techknowhub.in/guidebook</loc></url>
   <url><loc>https://techknowhub.in/about</loc></url>
-  <url><loc>https://techknowhub.in/blog</loc></url>
   <url><loc>https://techknowhub.in/contact</loc></url>
+  <url><loc>https://techknowhub.in/legal/terms</loc></url>
+  <url><loc>https://techknowhub.in/legal/privacy</loc></url>
+  <url><loc>https://techknowhub.in/legal/refunds</loc></url>
+  <url><loc>https://techknowhub.in/legal/guidelines</loc></url>
+  <url><loc>https://techknowhub.in/services/company-registration</loc></url>
+  <url><loc>https://techknowhub.in/services/gst-registration-setup</loc></url>
+  <url><loc>https://techknowhub.in/services/startup-india-dpiit</loc></url>
+  <url><loc>https://techknowhub.in/services/founders-agreement</loc></url>
+  <url><loc>https://techknowhub.in/services/trademark-filing</loc></url>
+  <url><loc>https://techknowhub.in/services/legal-retainer</loc></url>
+  <url><loc>https://techknowhub.in/services/logo-brand-kit</loc></url>
+  <url><loc>https://techknowhub.in/services/brand-identity-system</loc></url>
+  <url><loc>https://techknowhub.in/services/packaging-design</loc></url>
+  <url><loc>https://techknowhub.in/services/landing-page-7-days</loc></url>
+  <url><loc>https://techknowhub.in/services/business-website</loc></url>
+  <url><loc>https://techknowhub.in/services/ecommerce-store-setup</loc></url>
+  <url><loc>https://techknowhub.in/services/social-media-starter</loc></url>
+  <url><loc>https://techknowhub.in/services/performance-marketing-sprint</loc></url>
+  <url><loc>https://techknowhub.in/services/seo-foundations</loc></url>
+  <url><loc>https://techknowhub.in/services/crm-setup-migration</loc></url>
+  <url><loc>https://techknowhub.in/services/whatsapp-automation</loc></url>
+  <url><loc>https://techknowhub.in/services/custom-workflow-automation</loc></url>
+  <url><loc>https://techknowhub.in/services/pitch-deck-design</loc></url>
+  <url><loc>https://techknowhub.in/services/product-photography</loc></url>
+  <url><loc>https://techknowhub.in/services/reels-video-pack</loc></url>
+  <url><loc>https://techknowhub.in/services/business-stationery-kit</loc></url>
+  <url><loc>https://techknowhub.in/services/packaging-print-run</loc></url>
+  <url><loc>https://techknowhub.in/services/event-expo-collateral</loc></url>
+  <url><loc>https://techknowhub.in/services/office-space-planning</loc></url>
+  <url><loc>https://techknowhub.in/services/cafe-retail-fitout</loc></url>
+  <url><loc>https://techknowhub.in/services/wfh-studio-setup</loc></url>
 </urlset>

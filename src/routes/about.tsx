@@ -17,16 +17,17 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { FEATURES } from "@/config/features";
 
 export const Route = createFileRoute("/about")({
   component: AboutPage,
   head: () => ({
     meta: [
-      { title: "About — TechKnowHub · The Powerhouse of Startups & Businesses" },
+      { title: "About — TechKnowHub · Startup & Business Services in Bengaluru" },
       {
         name: "description",
         content:
-          "TechKnowHub is the powerhouse of startups and small businesses in India — connecting ideas, people, services and resources under one ecosystem.",
+          "TechKnowHub helps startups and small businesses in Bengaluru launch and scale with fixed-scope services — compliance, branding, web, automation, and fit-outs.",
       },
     ],
   }),
@@ -61,7 +62,7 @@ const values = [
   {
     icon: MapPin,
     title: "Locally Rooted",
-    body: "Hyderabad first. We believe the best startup support is physically present — in your city, in your café.",
+    body: "Bengaluru first. We believe the best startup execution is grounded in local reality — clear scope, reliable timelines, and one accountable team.",
     tint: "bg-pastel-peach",
     accent: "bg-pastel-lavender",
   },
@@ -126,12 +127,12 @@ function AboutPage() {
       <main>
         <AboutHero />
         <MissionBlock />
-        <ImpactStats />
+        {FEATURES.network && <ImpactStats />}
         <ValuesGrid />
-        <OriginStory />
-        <Timeline />
+        {FEATURES.network && <OriginStory />}
+        {FEATURES.network && <Timeline />}
         <TeamSection />
-        <TestimonialsSection />
+        {FEATURES.network && <TestimonialsSection />}
         <AboutCTA />
       </main>
       <SiteFooter />
@@ -162,29 +163,31 @@ function AboutHero() {
         </h1>
 
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          TechKnowHub is where ideas meet execution — a Hyderabad-born ecosystem connecting founders,
-          operators, and builders with everything they need to go from spark to scale.
+          TechKnowHub is where ideas meet execution — a Bengaluru-based services partner helping founders,
+          operators, and SMBs go from spark to launch with fixed-scope delivery.
         </p>
 
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            to="/signup"
+            to="/services"
             className="inline-flex items-center gap-2 rounded-full bg-gradient-electric px-6 py-3.5 text-[15px] font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.03]"
           >
-            Join the Ecosystem <ArrowRight className="h-4 w-4" />
+            Explore Services <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
-            to="/network"
+            to="/contact"
             className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-6 py-3.5 text-[15px] font-semibold backdrop-blur transition-colors hover:bg-surface"
           >
-            <Lightbulb className="h-4 w-4" />
-            Browse Ideas
+            Talk to us
           </Link>
         </div>
       </div>
 
       <div className="pointer-events-none mx-auto mt-16 flex max-w-5xl flex-wrap justify-center gap-3">
-        {["Marketplace", "Ideas Hub", "Eco Solutions", "Tools Directory", "Member ID", "Partner Venues"].map(
+        {(FEATURES.network
+          ? ["Marketplace", "Ideas Hub", "Eco Solutions", "Tools Directory", "Member ID", "Partner Venues"]
+          : ["Launch & Compliance", "Branding & Design", "Web & Digital", "WhatsApp & n8n", "Pitch Decks", "Bengaluru"]
+        ).map(
           (chip, i) => {
             const tints = [
               "bg-pastel-lavender",
@@ -253,16 +256,16 @@ function MissionBlock() {
               Our Vision
             </span>
             <h2 className="mt-5 font-display text-3xl font-semibold leading-tight sm:text-4xl">
-              India's most trusted startup ecosystem — city by city.
+              India's most reliable execution partner — starting in Bengaluru.
             </h2>
             <p className="mt-4 max-w-lg text-[15px] opacity-80 leading-relaxed">
-              We're starting in Hyderabad and expanding across Telangana and Andhra Pradesh. The
-              playbook is simple: earn trust locally, build deep roots, then scale the model to
-              every major city in India.
+              We're launching Eco Solutions in Bengaluru with 27 fixed-scope services across 9 categories.
+              Our playbook is simple: earn trust locally through transparent pricing and on-time delivery,
+              with one point of accountability.
             </p>
           </div>
           <div className="mt-8 flex flex-wrap gap-2">
-            {["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru →"].map((city) => (
+            {["Bengaluru", "Eco Solutions", "In-house Team", "Verified Partners"].map((city) => (
               <span
                 key={city}
                 className="rounded-full border border-current/20 bg-background/40 px-3 py-1.5 text-sm font-semibold"
@@ -493,17 +496,14 @@ function TeamSection() {
               </div>
               <div>
                 <div className="font-display text-xl font-semibold">TechKnowHub Core Team</div>
-                <div className="mt-0.5 text-sm opacity-70">Founders &amp; Operators · Hyderabad</div>
-                <div className="mt-1 rounded-full border border-current/20 bg-background/30 px-2 py-0.5 text-[10px] font-mono font-semibold w-fit">
-                  TKH-TG-HYD-00001
-                </div>
+                <div className="mt-0.5 text-sm opacity-70">Founders &amp; Operators · Bengaluru</div>
               </div>
             </div>
             <p className="mt-6 text-[15px] leading-relaxed opacity-80">
-              A lean, execution-obsessed team based in Hyderabad — founders and operators who got
-              tired of watching great ideas die from lack of the right connections. We've run
-              businesses, filed GST returns, hired wrong, pivoted, and eventually figured out what
-              actually moves the needle. TechKnowHub is our answer.
+              A lean, execution-obsessed team based in Bengaluru — founders and operators who got
+              tired of watching great ideas stall due to fragmented agencies and unclear scopes. We've run
+              businesses, filed GST returns, built products, and structured Eco Solutions so you have one
+              accountable partner.
             </p>
             <div className="mt-7 flex flex-wrap gap-2">
               {["Strategy", "Product", "Community", "Services", "Technology", "Content"].map((role) => (
@@ -591,21 +591,21 @@ function AboutCTA() {
         <div className="pointer-events-none absolute inset-0 node-mesh opacity-10" />
         <div className="relative mx-auto max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-1 label-mono">
-            Join the ecosystem
+            Bengaluru Eco Solutions
           </span>
           <h2 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-5xl">
             Ready to build something together?
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-[15px] opacity-80">
-            Join 2,400+ verified members across Hyderabad and beyond. Get your Member ID, post your
-            idea, and find the people and services that make it real.
+            Browse 27 fixed-scope services for Bengaluru startups and businesses, or send us a brief
+            for a custom quote within 24 hours.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
-              to="/signup"
+              to="/services"
               className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-[15px] font-semibold text-background transition-transform hover:scale-[1.03]"
             >
-              Get Your Member ID <ArrowRight className="h-4 w-4" />
+              Browse Services <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/contact"

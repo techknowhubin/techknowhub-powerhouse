@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, Search, UserPlus, Users2, X } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -10,8 +11,14 @@ import { createIntroRequest, fetchDirectoryMembers } from "@/lib/supabase/querie
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/members")({
+  beforeLoad: () => {
+    if (!FEATURES.members) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.members ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Members Directory — TechKnowHub" },
       { name: "description", content: "Browse founders, operators, investors, engineers and designers across the TechKnowHub ecosystem." },
       { property: "og:title", content: "Members Directory — TechKnowHub" },

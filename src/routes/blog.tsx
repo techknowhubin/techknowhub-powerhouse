@@ -1,11 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { ArrowRight, Calendar } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/blog")({
+  beforeLoad: () => {
+    if (!FEATURES.blog) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.blog ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Blog & Dispatches — TechKnowHub" },
       { name: "description", content: "Playbooks, founder stories, and ecosystem updates from TechKnowHub across India." },
     ],

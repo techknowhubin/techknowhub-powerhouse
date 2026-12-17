@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Mail, MapPin } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { FEATURES } from "@/config/features";
 import { useAuth } from "@/lib/auth-context";
 import { submitContactForm } from "@/lib/supabase/queries";
 
@@ -16,7 +17,13 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
-const TOPICS = ["General", "Services Inquiry", "Venue Partnership", "Membership", "Marketplace"] as const;
+const TOPICS = [
+  "Services Inquiry",
+  "General",
+  ...(FEATURES.venues ? ["Venue Partnership"] : []),
+  ...(FEATURES.membership ? ["Membership"] : []),
+  ...(FEATURES.marketplace ? ["Marketplace"] : []),
+] as const;
 
 function ContactPage() {
   const { user, profile } = useAuth();
@@ -139,7 +146,7 @@ function ContactPage() {
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Hyderabad"
+                      placeholder="Bengaluru"
                       className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
                     />
                   </div>

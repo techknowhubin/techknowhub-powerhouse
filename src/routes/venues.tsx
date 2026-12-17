@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, MapPin, Search, Users2, Wifi, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -10,8 +11,14 @@ import { fetchUserVenueCheckins, fetchVenues, toggleVenueCheckin } from "@/lib/s
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/venues")({
+  beforeLoad: () => {
+    if (!FEATURES.venues) {
+      throw redirect({ to: "/services" });
+    }
+  },
   head: () => ({
     meta: [
+      ...(!FEATURES.venues ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { title: "Partner Venues — TechKnowHub" },
       { name: "description", content: "Coworking spaces and cafés where TechKnowHub members meet, check in, and connect — city by city." },
       { property: "og:title", content: "Partner Venues — TechKnowHub" },

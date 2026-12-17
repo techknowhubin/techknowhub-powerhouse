@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
+import { ServiceRequestForm } from "@/components/service-request-form";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -36,16 +38,19 @@ import {
   type Service,
   type ServiceCategory,
 } from "@/data/services";
-import { createServiceRequest, fetchServices } from "@/lib/supabase/queries";
-import { useAuth } from "@/lib/auth-context";
+import { fetchServices } from "@/lib/supabase/queries";
 
-export const Route = createFileRoute("/services")({
+export const Route = createFileRoute("/services/")({
+  validateSearch: (search: Record<string, unknown>): { category?: string; tier?: string } => ({
+    ...(typeof search.category === "string" ? { category: search.category } : {}),
+    ...(typeof search.tier === "string" ? { tier: search.tier } : {}),
+  }),
   head: () => ({
     meta: [
-      { title: "Eco Solutions — Startup & Business Services in India | TechKnowHub" },
-      { name: "description", content: "27 services across 9 categories — launch, legal, branding, web, marketing, automation, content, printing and interiors. In-house team or verified partners." },
-      { property: "og:title", content: "Eco Solutions — Services from idea to execution" },
-      { property: "og:description", content: "One accountable partner for launch, legal, branding, web, marketing, automation, printing and fit-outs." },
+      { title: "Eco Solutions — Startup & Business Services in Bengaluru | TechKnowHub" },
+      { name: "description", content: "27 fixed-scope services across 9 categories in Bengaluru — launch, legal, branding, web, marketing, automation, content, printing and interiors. In-house team or verified partners." },
+      { property: "og:title", content: "Eco Solutions — Startup & Business Services in Bengaluru" },
+      { property: "og:description", content: "One accountable partner in Bengaluru for launch, legal, branding, web, marketing, automation, printing and fit-outs." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -90,23 +95,37 @@ function ServicesPage() {
     queryFn: fetchServices,
     initialData: services,
   });
+  const searchParams = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState<string>("All");
+  const cat =
+    searchParams.category && (serviceCategories as readonly string[]).includes(searchParams.category)
+      ? searchParams.category
+      : "All";
+  const setCat = (nextCat: string) => {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        category: nextCat === "All" ? undefined : nextCat,
+      }),
+      replace: true,
+    });
+  };
   const [provider, setProvider] = useState<string>("All");
   const [tier, setTier] = useState<string>("All");
   const [sort, setSort] = useState<SortMode>("recommended");
   const [view, setView] = useState<ViewMode>("card");
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const [active, setActive] = useState<Service | null>(null);
+  const [requestTarget, setRequestTarget] = useState<{ open: boolean; service: Service | null }>({
+    open: false,
+    service: null,
+  });
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const t = new URLSearchParams(window.location.search).get("tier");
-      if (t && (serviceTiers as readonly string[]).includes(t)) {
-        setTier(t);
-      }
+    if (searchParams.tier && (serviceTiers as readonly string[]).includes(searchParams.tier)) {
+      setTier(searchParams.tier);
     }
-  }, []);
+  }, [searchParams.tier]);
 
   const filtered = useMemo(() => {
     let list = serviceList.filter((s) => {
@@ -293,8 +312,13 @@ function ServicesPage() {
           {view === "card" ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((s) => (
-                <ServiceCard key={s.slug} service={s} onOpen={() => setActive(s)} />
+                <ServiceCard
+                  key={s.slug}
+                  service={s}
+                  onRequest={() => setRequestTarget({ open: true, service: s })}
+                />
               ))}
+              <NotSureCard onOpen={() => setRequestTarget({ open: true, service: null })} />
             </div>
           ) : (
             <div className="overflow-x-auto rounded-3xl border border-border bg-card shadow-card">
@@ -313,9 +337,13 @@ function ServicesPage() {
                   {shown.map((s) => (
                     <tr key={s.slug} className="border-t border-border hover:bg-accent/50">
                       <td className="px-4 py-3">
-                        <button onClick={() => setActive(s)} className="text-left font-medium text-foreground hover:text-primary">
+                        <Link
+                          to="/services/$slug"
+                          params={{ slug: s.slug }}
+                          className="text-left font-medium text-foreground hover:text-primary"
+                        >
                           {s.name}
-                        </button>
+                        </Link>
                         <div className="max-w-[280px] truncate text-xs text-muted-foreground">{s.summary}</div>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{s.category}</td>
@@ -329,10 +357,11 @@ function ServicesPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
-                          onClick={() => setActive(s)}
+                          type="button"
+                          onClick={() => setRequestTarget({ open: true, service: s })}
                           className="inline-flex items-center gap-1 rounded-full bg-gradient-electric px-3 py-1.5 text-xs font-semibold text-white"
                         >
-                          Enquire
+                          Request this service
                         </button>
                       </td>
                     </tr>
@@ -406,12 +435,14 @@ function ServicesPage() {
                 >
                   Book a consultation <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link
-                  to="/marketplace"
-                  className="inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/60 px-6 py-3.5 text-sm font-semibold backdrop-blur transition-colors hover:bg-background"
-                >
-                  Try the DIY route
-                </Link>
+                {FEATURES.marketplace && (
+                  <Link
+                    to="/marketplace"
+                    className="inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/60 px-6 py-3.5 text-sm font-semibold backdrop-blur transition-colors hover:bg-background"
+                  >
+                    Try the DIY route
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -446,14 +477,20 @@ function ServicesPage() {
         </section>
       </main>
 
-      {active && <ServiceDetail service={active} onClose={() => setActive(null)} />}
+      {requestTarget.open && (
+        <ServiceRequestModal
+          service={requestTarget.service}
+          serviceList={serviceList}
+          onClose={() => setRequestTarget({ open: false, service: null })}
+        />
+      )}
       <SiteFooter />
     </div>
   );
 }
 
 function priceSuffix(s: Service) {
-  if (s.priceUnit === "one-time") return "";
+  if (s.priceUnit === "one-time") return " one-time";
   if (s.priceUnit === "onwards") return " onwards";
   return s.priceUnit;
 }
@@ -471,198 +508,155 @@ function ProviderBadge({ provider }: { provider: Service["provider"] }) {
   );
 }
 
-function ServiceCard({ service, onOpen }: { service: Service; onOpen: () => void }) {
+function ServiceCard({ service, onRequest }: { service: Service; onRequest: () => void }) {
   const meta = categoryMeta[service.category];
   const Icon = meta.icon;
   return (
-    <button
-      onClick={onOpen}
-      className="group flex flex-col rounded-3xl border border-border bg-card p-5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-card ${meta.tint}`}>
-          <Icon className="h-5 w-5" />
-        </span>
-        {service.popular && (
-          <span className="rounded-full bg-coral px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-coral-foreground">
-            Popular
+    <div className="group flex flex-col rounded-3xl border border-border bg-card p-5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated">
+      <Link to="/services/$slug" params={{ slug: service.slug }} className="flex flex-1 flex-col">
+        <div className="flex items-start justify-between gap-3">
+          <span className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-card ${meta.tint}`}>
+            <Icon className="h-5 w-5" />
           </span>
-        )}
+          {service.popular && (
+            <span className="rounded-full bg-coral px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-coral-foreground">
+              Popular
+            </span>
+          )}
+        </div>
+        <div className="label-mono mt-4 text-muted-foreground">{service.category}</div>
+        <h3 className="mt-1.5 font-display text-lg font-semibold leading-snug text-foreground group-hover:text-primary">
+          {service.name}
+        </h3>
+        <p className="mt-2 line-clamp-2 flex-1 text-sm text-muted-foreground">{service.summary}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <ProviderBadge provider={service.provider} />
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-accent-foreground">
+            {service.tier}
+          </span>
+        </div>
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-3.5">
+          <span className="font-display text-lg font-semibold text-foreground">
+            ₹{service.price.toLocaleString("en-IN")}
+            <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">{priceSuffix(service)}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock className="h-3.5 w-3.5" /> {service.timeline}
+          </span>
+        </div>
+      </Link>
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onRequest}
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-electric px-4 py-2 text-xs font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.01]"
+        >
+          Request this service <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+        <Link
+          to="/services/$slug"
+          params={{ slug: service.slug }}
+          className="rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+        >
+          Details
+        </Link>
       </div>
-      <div className="label-mono mt-4 text-muted-foreground">{service.category}</div>
-      <h3 className="mt-1.5 font-display text-lg font-semibold leading-snug text-foreground group-hover:text-primary">
-        {service.name}
-      </h3>
-      <p className="mt-2 line-clamp-2 flex-1 text-sm text-muted-foreground">{service.summary}</p>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <ProviderBadge provider={service.provider} />
-        <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-accent-foreground">
-          {service.tier}
-        </span>
-      </div>
-      <div className="mt-4 flex items-center justify-between border-t border-border pt-3.5">
-        <span className="font-display text-lg font-semibold text-foreground">
-          ₹{service.price.toLocaleString("en-IN")}
-          <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">{priceSuffix(service)}</span>
-        </span>
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" /> {service.timeline}
-        </span>
-      </div>
-    </button>
+    </div>
   );
 }
 
-function ServiceDetail({ service, onClose }: { service: Service; onClose: () => void }) {
-  const meta = categoryMeta[service.category];
-  const Icon = meta.icon;
-  const [sent, setSent] = useState(false);
+function NotSureCard({ onOpen }: { onOpen: () => void }) {
+  return (
+    <div className="flex flex-col justify-between rounded-3xl border border-dashed border-primary/40 bg-pastel-lavender/60 p-6 text-left shadow-card">
+      <div>
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-background/80 shadow-card">
+          <Sparkles className="h-5 w-5 text-primary" />
+        </span>
+        <div className="label-mono mt-4 text-primary">Custom &amp; Advisory</div>
+        <h3 className="mt-1.5 font-display text-xl font-semibold text-foreground">
+          Not sure? Ask us
+        </h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Tell us what your Bengaluru startup or business needs and we&apos;ll recommend the right scope, timeline, and budget.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform hover:scale-[1.02]"
+      >
+        Ask our team <ArrowRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function ServiceRequestModal({
+  service,
+  serviceList,
+  onClose,
+}: {
+  service: Service | null;
+  serviceList: Service[];
+  onClose: () => void;
+}) {
+  const meta = service ? categoryMeta[service.category] : null;
+  const Icon = meta?.icon ?? Sparkles;
 
   return (
-    <Modal onClose={onClose} size="xl" ariaLabel={service.name}>
-      <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
-          <div className={`relative flex flex-col p-7 sm:p-8 ${meta.tint} md:rounded-l-3xl`}>
-            <button
-              onClick={onClose}
-              aria-label="Close"
-              className="absolute right-3 top-3 rounded-full bg-black/30 p-1.5 text-white backdrop-blur hover:bg-black/50"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-background/80 shadow-card">
-              <Icon className="h-7 w-7" />
-            </span>
-            <div className="label-mono mt-5 opacity-70">{service.category}</div>
-            <h2 className="mt-1.5 font-display text-3xl font-semibold leading-tight">{service.name}</h2>
-            <div className="mt-6 rounded-2xl bg-background/70 p-4 backdrop-blur">
-              <div className="label-mono opacity-70">Starting at</div>
-              <div className="mt-1 font-display text-2xl font-semibold">
-                ₹{service.price.toLocaleString("en-IN")}
-                <span className="ml-1 text-xs font-normal opacity-70">{priceSuffix(service)}</span>
+    <Modal onClose={onClose} size="xl" ariaLabel={service?.name ?? "Request a service"}>
+      <div className="grid gap-0 md:grid-cols-[0.95fr_1.45fr]">
+        <div className={`relative flex flex-col p-7 sm:p-8 ${meta?.tint ?? "bg-pastel-lavender"} md:rounded-l-3xl`}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-3 top-3 rounded-full bg-black/30 p-1.5 text-white backdrop-blur hover:bg-black/50"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <span className="flex h-14 w-14 items-center justify-center rounded-3xl bg-background/80 shadow-card">
+            <Icon className="h-6 w-6" />
+          </span>
+          <div className="label-mono mt-5 opacity-70">{service?.category ?? "Custom Consultation"}</div>
+          <h2 className="mt-1.5 font-display text-2xl font-semibold leading-tight sm:text-3xl">
+            {service?.name ?? "Tell us what you need"}
+          </h2>
+          {service ? (
+            <>
+              <div className="mt-5 rounded-2xl bg-background/75 p-4 backdrop-blur">
+                <div className="label-mono opacity-70">Starting at</div>
+                <div className="mt-1 font-display text-2xl font-semibold">
+                  ₹{service.price.toLocaleString("en-IN")}
+                  <span className="ml-1 text-xs font-normal opacity-70">{priceSuffix(service)}</span>
+                </div>
+                <div className="mt-2.5 flex items-center gap-1.5 text-xs opacity-80">
+                  <Clock className="h-3.5 w-3.5" /> {service.timeline}
+                </div>
               </div>
-              <div className="mt-3 flex items-center gap-1.5 text-xs opacity-80">
-                <Clock className="h-3.5 w-3.5" /> {service.timeline}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <ProviderBadge provider={service.provider} />
               </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <ProviderBadge provider={service.provider} />
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide">
-                {service.tier} tier
-              </span>
-            </div>
-          </div>
-
-          <div className="p-6 sm:p-8">
-            <p className="text-[15px] text-muted-foreground">{service.summary}</p>
-
-            <div className="mt-6">
-              <div className="label-mono text-muted-foreground">What you get</div>
-              <ul className="mt-3 space-y-2.5 text-sm">
-                {service.deliverables.map((d) => (
-                  <li key={d} className="flex items-start gap-2 text-foreground/90">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {d}
+              <ul className="mt-5 space-y-2 text-xs">
+                {service.deliverables.slice(0, 4).map((d) => (
+                  <li key={d} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> {d}
                   </li>
                 ))}
               </ul>
-            </div>
-
-            <div className="mt-6 flex items-start gap-3 rounded-2xl bg-pastel-lavender p-4 text-xs">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                <span className="font-semibold">Prefer DIY?</span> Many of these outcomes have a
-                ready template in the marketplace.{" "}
-                <Link to="/marketplace" className="font-semibold underline">
-                  Browse resources
-                </Link>
-                .
-              </p>
-            </div>
-
-            {/* Enquiry form */}
-            <div className="mt-7 border-t border-border pt-6">
-              <ServiceEnquiryForm service={service} />
-            </div>
-          </div>
+            </>
+          ) : (
+            <p className="mt-4 text-sm opacity-80">
+              Share your business goals, timeline, and budget. Our Bengaluru solutions team will suggest the right service package or custom scope within 24 hours.
+            </p>
+          )}
         </div>
+
+        <div className="max-h-[85vh] overflow-y-auto p-6 sm:p-8">
+          <ServiceRequestForm preselectedService={service} serviceList={serviceList} />
+        </div>
+      </div>
     </Modal>
-  );
-}
-
-function ServiceEnquiryForm({ service }: { service: Service }) {
-  const { user, profile } = useAuth();
-  const [name, setName] = useState(profile?.full_name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [notes, setNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (sent) {
-    return (
-      <div className="flex items-center gap-3 rounded-2xl bg-growth/15 p-4 text-sm text-foreground">
-        <Check className="h-5 w-5 shrink-0 text-growth" strokeWidth={3} />
-        Enquiry received — our team will reach out within one working day.
-      </div>
-    );
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      await createServiceRequest({
-        userId: user?.id ?? null,
-        serviceSlug: service.slug,
-        serviceName: service.name,
-        name: name || profile?.full_name || "Founder",
-        email: email || user?.email || "",
-        notes,
-      });
-      setSent(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit enquiry.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="label-mono text-muted-foreground">Enquire about this service</div>
-      {error && <div className="text-xs text-destructive">{error}</div>}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your name"
-          className="rounded-full border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-        />
-        <input
-          required
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          className="rounded-full border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-      <textarea
-        rows={3}
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        placeholder="Tell us a little about your requirement..."
-        className="w-full rounded-2xl border border-border bg-surface px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-      />
-      <button
-        type="submit"
-        disabled={submitting}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-electric px-6 py-3 text-sm font-semibold text-white shadow-glow-soft transition-transform hover:scale-[1.02] disabled:opacity-60"
-      >
-        {submitting ? "Sending..." : "Send enquiry"} <ArrowRight className="h-4 w-4" />
-      </button>
-    </form>
   );
 }
 

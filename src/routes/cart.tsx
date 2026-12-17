@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { FEATURES } from "@/config/features";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -17,7 +18,17 @@ import {
 } from "@/lib/supabase/queries";
 
 export const Route = createFileRoute("/cart")({
-  head: () => ({ meta: [{ title: "Cart — TechKnowHub" }] }),
+  beforeLoad: () => {
+    if (!FEATURES.cart) {
+      throw redirect({ to: "/services" });
+    }
+  },
+  head: () => ({
+    meta: [
+      ...(!FEATURES.cart ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+      { title: "Cart — TechKnowHub" },
+    ],
+  }),
   component: CartPage,
 });
 
