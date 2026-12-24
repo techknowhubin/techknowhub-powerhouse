@@ -17,6 +17,7 @@ import { Route as CartRouteImport } from './routes/cart'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as GuidebookRouteImport } from './routes/guidebook'
+import { Route as HomepageRouteImport } from './routes/homepage'
 import { Route as HomepageLegacyRouteImport } from './routes/homepage-legacy'
 import { Route as HomepageOneRouteImport } from './routes/homepage-one'
 import { Route as LoginRouteImport } from './routes/login'
@@ -71,6 +72,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const GuidebookRoute = GuidebookRouteImport.update({
   id: '/guidebook',
   path: '/guidebook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomepageRoute = HomepageRouteImport.update({
+  id: '/homepage',
+  path: '/homepage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomepageLegacyRoute = HomepageLegacyRouteImport.update({
@@ -144,9 +150,9 @@ const ServicesIndexRoute = ServicesIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesSlugRoute = ServicesSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => ServicesRoute,
+  id: '/services/$slug',
+  path: '/services/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/guidebook': typeof GuidebookRoute
+  '/homepage': typeof HomepageRoute
   '/homepage-legacy': typeof HomepageLegacyRoute
   '/homepage-one': typeof HomepageOneRoute
   '/login': typeof LoginRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/guidebook': typeof GuidebookRoute
+  '/homepage': typeof HomepageRoute
   '/homepage-legacy': typeof HomepageLegacyRoute
   '/homepage-one': typeof HomepageOneRoute
   '/login': typeof LoginRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/guidebook': typeof GuidebookRoute
+  '/homepage': typeof HomepageRoute
   '/homepage-legacy': typeof HomepageLegacyRoute
   '/homepage-one': typeof HomepageOneRoute
   '/login': typeof LoginRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/guidebook'
+    | '/homepage'
     | '/homepage-legacy'
     | '/homepage-one'
     | '/login'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/guidebook'
+    | '/homepage'
     | '/homepage-legacy'
     | '/homepage-one'
     | '/login'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/guidebook'
+    | '/homepage'
     | '/homepage-legacy'
     | '/homepage-one'
     | '/login'
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
   GuidebookRoute: typeof GuidebookRoute
+  HomepageRoute: typeof HomepageRoute
   HomepageLegacyRoute: typeof HomepageLegacyRoute
   HomepageOneRoute: typeof HomepageOneRoute
   LoginRoute: typeof LoginRoute
@@ -325,6 +338,7 @@ export interface RootRouteChildren {
   ToolsRoute: typeof ToolsRoute
   VenuesRoute: typeof VenuesRoute
   LegalDocRoute: typeof LegalDocRoute
+  ServicesSlugRoute: typeof ServicesSlugRoute
   ServicesIndexRoute: typeof ServicesIndexRoute
 }
 
@@ -384,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/guidebook'
       fullPath: '/guidebook'
       preLoaderRoute: typeof GuidebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/homepage': {
+      id: '/homepage'
+      path: '/homepage'
+      fullPath: '/homepage'
+      preLoaderRoute: typeof HomepageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/homepage-legacy': {
@@ -486,10 +507,10 @@ declare module '@tanstack/react-router' {
     }
     '/services/$slug': {
       id: '/services/$slug'
-      path: '/$slug'
+      path: '/services/$slug'
       fullPath: '/services/$slug'
       preLoaderRoute: typeof ServicesSlugRouteImport
-      parentRoute: typeof ServicesRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -503,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
   GuidebookRoute: GuidebookRoute,
+  HomepageRoute: HomepageRoute,
   HomepageLegacyRoute: HomepageLegacyRoute,
   HomepageOneRoute: HomepageOneRoute,
   LoginRoute: LoginRoute,
@@ -516,6 +538,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsRoute: ToolsRoute,
   VenuesRoute: VenuesRoute,
   LegalDocRoute: LegalDocRoute,
+  ServicesSlugRoute: ServicesSlugRoute,
   ServicesIndexRoute: ServicesIndexRoute,
 }
 export const routeTree = rootRouteImport
